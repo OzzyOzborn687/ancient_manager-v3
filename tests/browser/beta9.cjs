@@ -8,7 +8,7 @@ const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict
   p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.url().startsWith(base)&&r.status()>=400)failed.push(r.url())});
   await p.route('**/*',r=>r.request().url().startsWith(base)||!/^http/.test(r.request().url())?r.continue():r.abort());
   await p.goto(base);await p.waitForFunction(()=>window.ancientStartup?.ready);await p.evaluate(()=>{fresh();go('home')});
-  assert(await p.locator('body').evaluate(e=>e.classList.contains('v9')));assert(await p.evaluate(()=>[...document.querySelectorAll('link[rel=stylesheet]')].every(e=>/^v(?:9|10|101)\//.test(e.getAttribute('href')))),'old theme styles must not load');assert.equal(await p.locator('#matchdayHeader6,#matchdayTools6,.md-feature,.club-top21').count(),0,'old shell must not be created');
+  assert(await p.locator('body').evaluate(e=>e.classList.contains('v9')));assert(await p.evaluate(()=>[...document.querySelectorAll('link[rel=stylesheet]')].every(e=>/^v(?:9|10|101|102)\//.test(e.getAttribute('href')))),'old theme styles must not load');assert.equal(await p.locator('#matchdayHeader6,#matchdayTools6,.md-feature,.club-top21').count(),0,'old shell must not be created');
   assert.equal(await p.locator('#nav .v9-primary button').count(),7);
   const pages=await p.evaluate(()=>PAGES.map(p=>p[0]));
   for(const width of [1440,768,390,320]){

@@ -11,7 +11,7 @@ function patchEntryV1(p){return {name:patchNameV1(p),day:p.releasedDay,nextDay:p
 function initWorldV1(){
  if(S.careerRulesV1)return;
  S.gameVersion=GAME_VERSION_V1;S.careerRulesV1=1;S.transfersV1=[];S.reshuffleWindowsV1=[];
- S.nextReshuffleV1=addMonthsV1(S.day,int(3,5));
+ S.nextReshuffleV1=0; // V10.2: legacy save field only; no synchronized windows.
  S.patchV1={number:41,suffix:0,releasedDay:S.day,nextDay:addMonthsV1(S.day,3),bonuses:choosePatchBuffsV1()};S.patchHistoryV1=[patchEntryV1(S.patchV1)];
  S.pendingMalrineV1=true;applyRosterV1();
 }
@@ -28,18 +28,9 @@ function applyRosterV1(){
 }
 function patchMultiplierV1(team){return 1+(S.patchV1?.bonuses.find(b=>b.team===team)?.percent||0)/100}
 function updatePatchV1(){let p=S.patchV1;while(S.day>=p.nextDay){let day=p.nextDay;p.suffix++;if(p.suffix>=PATCH_SUFFIXES_V1.length){p.suffix=0;p.number++;}p.releasedDay=day;p.nextDay=addMonthsV1(day,3);p.bonuses=choosePatchBuffsV1();S.patchHistoryV1.unshift(patchEntryV1(p));log('Вышел игровой патч '+patchNameV1(p)+'. Бонус: '+p.bonuses.map(b=>S.teams[b.team].short+' +'+b.percent+'%').join(', ')+'.');}}
-function runReshuffleV1(){
- if(S.active)return false;
- let clubs=S.teams.filter(t=>t.id!==S.club&&!t.fiction),count=Math.min(clubs.length,int(2,5)),chosen=[];
- while(chosen.length<count)chosen.push(clubs.splice(int(0,clubs.length-1),1)[0]);
- let role=int(0,4),window=S.reshuffleWindowsV1.length+1,moves=[];
- // Release all outgoing players first. Recruiting is a separate transaction from
- // the common free-agent pool, and never silently modifies the human roster.
- for(let t of chosen){let p=roster(t).find(p=>p.role===role);if(!p)continue;releasePlayerV1(p,{window});moves.push({team:t.id,out:p.id});}
- for(let move of moves){let available=S.players.filter(p=>!p.retired&&p.team===null&&p.role===role&&p.id!==move.out),pending=moves.slice(moves.indexOf(move)+1),fits=(todo,pool)=>!todo.length||pool.some((p,i)=>p.id!==todo[0].out&&fits(todo.slice(1),pool.filter((_,j)=>i!==j))),best=available.filter(p=>fits(pending,available.filter(q=>q.id!==p.id))).sort((a,b)=>b.skill-a.skill).slice(0,6),p=weighted4(best,best.map(p=>Math.exp((p.skill-(best[0]?.skill||p.skill))*.1)));if(!p)throw Error('Нет замены в решафле');p.team=move.team;p.active=true;p.contract=365;p.fatigue=Math.min(p.fatigue,20);p.morale=clamp(p.morale+3);transferEntryV1(p,null,move.team,'sign',0,window);move.in=p.id;}
- S.reshuffleWindowsV1.unshift({id:window,day:S.day,moves});S.nextReshuffleV1=addMonthsV1(S.day,int(3,5));log('Решафл №'+window+': '+moves.length+' клубов обновили позицию «'+ROLES[role]+'». Подробности во вкладке «Решафлы».');return true;
-}
-function processWorldV1(){initWorldV1();updatePatchV1();applyRosterV1();if(!S.active&&S.day>=S.nextReshuffleV1)runReshuffleV1()}
+// Kept as an inert compatibility entry for imported saves.
+function runReshuffleV1(){return false;}
+function processWorldV1(){initWorldV1();updatePatchV1();applyRosterV1()}
 const freshBeforeV1=fresh;fresh=function(club=0){freshBeforeV1(club);initWorldV1();render()};
 const tickBeforeV1=tick;tick=function(){tickBeforeV1();processWorldV1()};
 const migrateBeforeV1=migrate;migrate=function(){migrateBeforeV1();initWorldV1();processWorldV1();if(S.active?.live&&!S.active.live.patchBonusesV1){S.active.live.patchBonusesV1=[1,1];S.active.live.patchNameV1='До v1.0';}};
@@ -54,7 +45,8 @@ sell=function(id){let p=S.players[id];if(locked()||!p||p.team!==S.club||p.active
 const buyBeforeV1=buy;buy=function(id){let p=S.players[id];if(!p)return;initWorldV1();let from=p.team,fee=Math.round(from===null?value(p)*.15:value(p));buyBeforeV1(id);if(p.team===S.club&&from!==S.club){if(from!==null)transferEntryV1(p,from,null,'release',fee);transferEntryV1(p,null,S.club,'sign',fee);save()}};
 const metadataBeforeV1=updateCircuitMetadata;updateCircuitMetadata=function(){metadataBeforeV1();for(let e of S.events){if(circuitSeries(e)!=='ESL ONE')continue;let previous=e.name;if(!e.cityV1){let year=circuitYear(e.day),used=S.events.filter(x=>x!==e&&circuitYear(x.day)===year&&x.cityV1).map(x=>x.cityV1),choices=ESL_CITIES_V1.filter(city=>!used.includes(city));if(!choices.length)choices=ESL_CITIES_V1;e.cityV1=choices[int(0,choices.length-1)];}let key=/^circuit-(\d+)-/.exec(e.calendarKey||''),year=key?+key[1]:circuitYear(e.day);e.name='ESL One '+e.cityV1+' '+year;e.venue=e.cityV1;e.modeled=true;for(let h of S.history)if(h.event===previous)h.event=e.name;}};
 function patchViewV1(){initWorldV1();let p=S.patchV1;return head('DOTA 2 / ИГРОВАЯ МЕТА','Патч '+patchNameV1(p),'Новый патч каждые три календарных месяца карьеры.')+`<div class="stats">${stat('Текущий патч',patchNameV1(p),'С '+date(p.releasedDay))}${stat('Следующий патч',date(p.nextDay),'Через '+Math.max(0,p.nextDay-S.day)+' игровых дней')}</div><section class="panel"><h2>Команды, которым подходит патч</h2><div class="cards">${p.bonuses.map(b=>`<article class="panel"><span class="tag">+${b.percent}%</span><h3>${esc(S.teams[b.team].name)}</h3><p>Бонус боевой эффективности до следующего патча.</p></article>`).join('')}</div><p>Бонус применяется к силе героев в матчах и учитывается при посеве. Рейтинги игроков не меняются; прибавка не означает столько же процентных пунктов к шансу победы. Старые бонусы заменяются новыми.</p><p class="sub">Цепочка: 7.41 → 7.41A → 7.41B → 7.41C → 7.41F → 7.42. Номера, график и эффекты — правила этой карьеры.</p></section><section class="panel"><h2>История патчей</h2>${S.patchHistoryV1.map(h=>`<div class="news"><b>${h.name}</b><small> · ${date(h.day)}</small><p>${h.bonuses.map(b=>esc(S.teams[b.team].name)+' +'+b.percent+'%').join(' · ')}</p></div>`).join('')}</section>`}
-function reshufflesViewV1(){initWorldV1();let club=id=>id===null?'Свободный агент':esc(S.teams[id]?.name||'Клуб');return head('ТРАНСФЕРЫ / v'+GAME_VERSION_V1,'Решафлы','Переходы и выходы на рынок свободных агентов сохраняются в истории.')+`<section class="panel"><h2>Следующее окно</h2><p>${date(S.nextReshuffleV1)}${S.day>=S.nextReshuffleV1?' · ожидает завершения турнира':''}. Новое окно через 3–5 календарных месяцев после предыдущего.</p><p>Другие клубы освобождают игроков и подписывают свободных агентов. Твой состав меняется только по твоим решениям.</p></section><section class="panel"><h2>Лента переходов</h2><div class="table-wrap"><table><thead><tr><th>ДАТА</th><th>ИГРОК</th><th>ОТКУДА</th><th>КУДА</th><th>СОБЫТИЕ</th></tr></thead><tbody>${S.transfersV1.map(t=>`<tr><td>${date(t.day)}</td><td><b>${esc(t.name)}</b><small> · ${ROLES[t.role]}</small></td><td>${club(t.from)}</td><td>${club(t.to)}</td><td>${t.type==='release'?'Выход на рынок':'Подписание'}${t.window?' · окно '+t.window:''}</td></tr>`).join('')||'<tr><td colspan="5">Переходов пока нет.</td></tr>'}</tbody></table></div></section>`}
+function reshufflesViewV1(){initWorldV1();return head('ТРАНСФЕРЫ','История переходов','Архив реальных переходов игроков.')+'<section class="panel">'+S.transfersV1.map(t=>'<p>'+date(t.day)+' · '+esc(t.name)+' · '+(t.type==='release'?'Выход на рынок':'Подписание')+'</p>').join('')+'</section>';}
+
 
 // ESL-style playoff: four teams enter upper semis, four enter lower round one.
 function deSplit8V1(a,upper,lower){let u=[node6(a,'Верхняя сетка · полуфинал 1',[upper[0],upper[1]]),node6(a,'Верхняя сетка · полуфинал 2',[upper[2],upper[3]])],l=[node6(a,'Нижняя сетка · раунд 1',[lower[0],lower[1]],3,{outPlace:7}),node6(a,'Нижняя сетка · раунд 1',[lower[2],lower[3]],3,{outPlace:7})],q=[node6(a,'Нижняя сетка · раунд 2',[ref6(l[0]),ref6(u[1],'l')],3,{outPlace:5}),node6(a,'Нижняя сетка · раунд 2',[ref6(l[1]),ref6(u[0],'l')],3,{outPlace:5})],uf=node6(a,'Финал верхней сетки',[ref6(u[0]),ref6(u[1])]),ls=node6(a,'Полуфинал нижней сетки',[ref6(q[0]),ref6(q[1])],3,{outPlace:4}),lf=node6(a,'Финал нижней сетки',[ref6(ls),ref6(uf,'l')],3,{outPlace:3});node6(a,'Гранд-финал',[ref6(uf),ref6(lf)],5,{outPlace:2,championship:true})}

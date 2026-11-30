@@ -52,9 +52,10 @@ tick=function(){
  init13();S.day++;let season=circuitYear(S.day);
  if(season!==S.world13.season){S.world13.seasons.unshift({year:S.world13.season,table:S.teams.map(t=>({team:t.id,points:clubState13(t).seasonPoints})).sort((a,b)=>b.points-a.points)});for(let t of S.teams)clubState13(t).seasonPoints=0;S.world13.season=season;log('Начался сезон '+season+'. Сезонные очки обнулены; рейтинг силы сохранён.');}
  for(let t of S.teams){let c=clubState13(t),own=t.id===S.club,mode=own?S.training:c.training,facility=own?S.facility:c.facility,focus=own?(S.world13.trainingFocus33??S.world13.trainingFocus):c.focus;
-  if(!own&&S.day%7===1){c.training=avg(roster(t).map(p=>p.fatigue))>35?'rest':rng()<.18?'intensive':'balanced';c.focus=Object.keys(ATTR13)[int(0,4)];}
+  if(!own&&typeof Live102==='undefined'&&S.day%7===1){c.training=avg(roster(t).map(p=>p.fatigue))>35?'rest':rng()<.18?'intensive':'balanced';c.focus=Object.keys(ATTR13)[int(0,4)];}
   for(let p of S.players.filter(p=>p.team===t.id)){
    initPlayer13(p);if(!own||!skipTraining33)playerGrowth13(p,mode,facility,focus);p.contract--;
+   if(p.contract<=0&& !own&&typeof Live102!=='undefined'){Live102.expiry(p);continue;}
    if(p.contract<=0){let cost=Math.round(p.salary*4),willing=p.morale>=45;
     if(!own&&willing&&funds13(t.id)>=cost){pay13(t.id,-cost,'Продление');p.contract=365;p.salary=Math.round(p.salary*1.03);}
     else if(own&&p.contract===0)log('Истёк контракт '+p.name+'. Продлите его в течение 14 дней; затем игрок сможет уйти.');
@@ -94,38 +95,8 @@ saleValue=function(){return 0;};
 sell=function(id){let p=S.players[id];if(locked()||!p||p.team!==S.club||p.active)return;releasePlayerV1(p);closeModal();log(p.name+' освобождён от контракта и стал свободным агентом.');render();};
 const profileBase13=profile;profile=function(id){let p=S.players[id];if(!p)return;initPlayer13(p);profileBase13(id);$('modal').innerHTML=$('modal').innerHTML.replace(/Продать за [^<]+/g,'Освободить контракт');let d=p.profile13;let extra=d?`<section class="profile13"><h2>${esc(d.realName)}</h2><p>${esc(d.country)} · ${d.birth} · ${esc(d.bio)}</p><p>Свободный агент при введении v1.3 — условие этой карьеры. Рейтинг ${d.rating} — оценка игры.</p><p><a href="https://liquipedia.net/dota2/${d.wiki}" target="_blank" rel="noopener">Биография ↗</a> · <a href="https://www.dotabuff.com/esports/players/${d.account}" target="_blank" rel="noopener">Статистика и герои ↗</a></p><p class="sub">Карьерный срез героев проверен 16.10.2026; он может включать другие позиции и патчи.</p></section>`:'';extra+=`<section class="profile13"><h2>Стиль игрока</h2>${Object.entries(ATTR13).map(([k,n])=>bar(n,p.attributes13[k])).join('')}<p class="sub">Характеристики — модель симулятора. Линия влияет на стартовую экономику, механика и решения — на бой, командная игра — на координацию, пул — на комфорт героев.</p></section>`;$('modal').innerHTML+=extra;};
 function fit13(p,t){let c=clubState13(t);return p.skill+(p.attributes13?.teamwork||80)*.025-Math.max(0,p.salary*20-c.budget)/100000;}
-function reshuffleOptions13(t,used,closed){
- let c=clubState13(t),options=[];
- for(let old of roster(t)){
-  let league=S.players.filter(p=>p.active&&p.team!==null&&p.role===old.role),roleLevel=avg(league.map(p=>p.skill));
-  let need=Math.max(0,roleLevel-old.skill)*.35+Math.max(0,80-old.morale)*.05+Math.max(0,75-old.form)*.04;
-  let weight=(1+need)/(1+(used[old.role]||0)*2)*(c.lastReshuffleRole13===old.role?.3:1);
-  let agents=S.players.filter(p=>!p.retired&&p.team===null&&p.role===old.role&&p.id!==old.id&&p.salary*1.1*12<c.budget&&value(p)*.15<c.budget*.45&&(p.skill>=old.skill-2||c.budget<200000)).sort((a,b)=>fit13(b,t)-fit13(a,t));
-  if(agents.length)options.push({old,p:agents[0],weight:weight*1.6,swap:false});
-  // A thin free-agent pool must not confine all future windows to one position.
-  // Two AI clubs may exchange comparable starters through paid releases/signings.
-  let partners=S.players.filter(p=>p.active&&p.team!==null&&p.team!==t.id&&p.team!==S.club&&!closed.has(p.team)&&p.role===old.role&&Math.abs(p.skill-old.skill)<=3&&clubState13(S.teams[p.team]).lastResults.slice(-3).filter(Boolean).length<3&&c.budget>value(p)*.75+p.salary*12&&funds13(p.team)>value(old)*.75+old.salary*12);
-  if(partners.length){let p=weighted4(partners,partners.map(p=>1/(1+Math.abs(p.skill-old.skill))));options.push({old,p,weight:weight*.8,swap:true});}
- }
- return options;
-}
-function signReshuffle13(p,team,fee,window){p.team=team;p.active=true;p.contract=365;p.salary=Math.round(p.salary*1.03);transferEntryV1(p,null,team,'sign',fee,window);let c=clubState13(S.teams[team]);c.chem=clamp(c.chem-8);c.lastReshuffleRole13=p.role;}
-runReshuffleV1=function(){if(S.active||S.practice13)return false;init13();let window=S.reshuffleWindowsV1.length+1,moves=[],used=[0,0,0,0,0],closed=new Set();
- for(let t of S.teams.filter(t=>t.id!==S.club)){if(closed.has(t.id))continue;let c=clubState13(t),losses=c.lastResults.slice(-5).filter(x=>!x).length,prob=c.budget<200000?.65:losses>=3?.6:.12;if(rng()>prob)continue;
-  let options=reshuffleOptions13(t,used,closed);if(!options.length)continue;let choice=weighted4(options,options.map(o=>o.weight)),{old,p}=choice;
-  let reason=c.budget<200000?'Сокращение расходов':losses>=3?'Неудачные результаты':'Обновление состава';
-  if(choice.swap){
-   let partner=p.team,feeIn=Math.round(value(p)*.75),feeOut=Math.round(value(old)*.75);
-   releasePlayerV1(old,{fee:feeOut,window});releasePlayerV1(p,{fee:feeIn,window});
-   pay13(t.id,feeOut-feeIn,'Обмен игроками');pay13(partner,feeIn-feeOut,'Обмен игроками');
-   signReshuffle13(p,t.id,feeIn,window);signReshuffle13(old,partner,feeOut,window);
-   moves.push({team:t.id,out:old.id,in:p.id,role:old.role,reason},{team:partner,out:p.id,in:old.id,role:old.role,reason:'Обмен на той же позиции'});closed.add(partner);used[old.role]+=2;
-  }else{
-   let fee=Math.round(value(p)*.15);releasePlayerV1(old,{window});pay13(t.id,-fee,'Подписание свободного агента');signReshuffle13(p,t.id,fee,window);moves.push({team:t.id,out:old.id,in:p.id,role:old.role,reason});used[old.role]++;
-  }
-  closed.add(t.id);
- }
- S.reshuffleWindowsV1.unshift({id:window,day:S.day,moves});S.nextReshuffleV1=addMonthsV1(S.day,int(3,5));log('Окно решафлов №'+window+': '+moves.length+' замен по результатам, бюджету и доступным игрокам.');return true;};
+// V10.2: individual club planning replaces synchronized reshuffles.
+function signReshuffle13(){return false;}
 // Hero changes augment, rather than replace, the user's two club patch bonuses.
 const updatePatchBase13=updatePatchV1;updatePatchV1=function(){updatePatchBase13();ensureMeta13();};
 const patchViewBase13=patchViewV1;patchViewV1=function(){ensureMeta13();return patchViewBase13()+`<section class="panel"><h2>Изменения героев</h2><p>Влияют на боевую эффективность и приоритет автодрафта. Коэффициенты фиксируются при старте карты.</p><div class="cards">${S.patchV1.meta13.map(h=>`<article><h3>${esc(h.hero)}</h3><b class="${h.percent>0?'green':'red'}">${h.percent>0?'+':''}${h.percent}%</b></article>`).join('')}</div><h3>Почему клубам подходит патч</h3>${S.patchV1.bonuses.map(b=>{let heroes=roster(S.teams[b.team]).flatMap(p=>playerPool4(p).filter(h=>h.observed).map(h=>h.hero));let fits=S.patchV1.meta13.filter(h=>h.percent>0&&heroes.includes(h.hero));return `<p><b>${esc(S.teams[b.team].name)}</b>: ${fits.length?'усилены комфортные герои '+fits.map(h=>esc(h.hero)).join(', '):'отдельный клубный бонус адаптации по правилам карьеры; усилений сигнатурок в этом патче нет'}.</p>`;}).join('')}<p class="sub">Игровые патчи смоделированы; это не список реальных изменений Valve.</p></section>`;};
@@ -238,7 +209,7 @@ const validBase13=validSave;validSave=function(x){if(!validBase13(x))return fals
 
 // Replacements also obey club budgets, with no real-player preference over ability.
 signReplacement12=function(team,role,exclude=null){let available=S.players.filter(p=>!p.retired&&p.team===null&&p.role===role&&p.id!==exclude&&p.salary*12<funds13(team)&&value(p)*.15<funds13(team)*.5).sort((a,b)=>b.skill-a.skill),p=available[0];if(!p)return null;let fee=Math.round(value(p)*.15);pay13(team,-fee,'Подписание замены: '+p.name);p.team=team;p.active=true;p.contract=365;p.promise13='starter';transferEntryV1(p,null,team,'sign',fee);return p;};
-const reshufflesBase13=reshufflesViewV1;reshufflesViewV1=function(){return reshufflesBase13()+`<section class="panel"><h2>Причины замен</h2>${S.reshuffleWindowsV1.slice(0,8).map(w=>'<h3>Окно '+w.id+' · '+date(w.day)+'</h3>'+w.moves.map(m=>'<p>'+esc(S.teams[m.team].name)+': '+esc(S.players[m.out]?.name||'Игрок')+' → '+esc(S.players[m.in]?.name||'Игрок')+' · '+esc(m.reason||'Решение клуба')+'</p>').join('')).join('')||'<p>После следующих окон здесь появятся объяснения замен.</p>'}</section>`;};
+
 const datesBase13=eventDates;eventDates=function(e){return e.originalDay13!=null||e.format==='circuit-v6'?date(e.day)+' — '+date(e.day+(e.duration||10)-1)+(e.originalDay13!=null?' · перенос в карьере':''):datesBase13(e);};
 const restPanelBase13=restPanel6;restPanel6=function(){return restPanelBase13().replace('Время турнира не проматывается; оплата только игровой валютой.','Восстановление оплачивается игровой валютой. Календарь движется между днями серий.');};
 const orderBase13=issueOrder4;issueOrder4=function(type,redraw=true){let ok=orderBase13(type,false),m=S.active?.live;if(ok&&m&&m.mode==='step'&&!['gg','counterSmoke','coach'].includes(type))m.orders[0].until=m.clock+S.world13.stepMinutes*60;if(redraw)render();return ok;};

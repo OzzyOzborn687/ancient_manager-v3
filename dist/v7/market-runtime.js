@@ -82,11 +82,13 @@ const Market7={
   if(owned().filter(q=>!q.active&&!q.retired).length>=3)return this.fail('В резерве уже три игрока. Освободите место перед подписанием.');
   const from=p.team,wasActive=p.active,replacement=from!==null&&wasActive?this.replacement(p):null;
   if(from!==null&&wasActive&&!replacement)return this.fail('Продавец больше не располагает заменой. Сделка отложена.');
+  const repFee=typeof Live102!=='undefined'&&replacement?.team===null?Live102.price(replacement):0;
+  if(repFee&&(funds13(from)+d.fee-repFee<Live102.reserve(from)+replacement.salary*1.12*4||Live102.playerReason(replacement,from,replacement.salary*1.12)))return this.fail('Продавцу не хватает средств или согласия игрока для замены.');
   const source=from===null?null:structuredClone(S.teams[from]);
   // All failure-prone negotiation checks precede financial and roster effects.
   pay13(S.club,-d.fee,(from===null?'Подписной бонус: ':'Трансфер: ')+p.name);if(from!==null)pay13(from,d.fee,'Продажа игрока: '+p.name);
   releasePlayerV1(p,{fee:d.fee});delete this.ensure().listings[p.id];
-  if(replacement){if(replacement.team===from)replacement.active=true;else{replacement.team=from;replacement.active=true;replacement.contract=365;transferEntryV1(replacement,null,from,'sign',0);}}
+  if(replacement){if(replacement.team===from)replacement.active=true;else{if(repFee){pay13(from,-repFee,'Подписание замены: '+replacement.name);replacement.salary=Math.ceil(replacement.salary*1.12/100)*100;}replacement.team=from;replacement.active=true;replacement.contract=365;transferEntryV1(replacement,null,from,'sign',repFee);}}
   p.team=S.club;p.active=false;p.salary=d.salary;p.contract=d.days;p.paid=d.fee;p.promise13=d.role;p.morale=clamp(p.morale+3);
   transferEntryV1(p,from,S.club,'sign',d.fee);
   this.close(d,'signed','Переход завершён: '+cash(d.fee)+', зарплата '+cash(d.salary)+'/нед.');
