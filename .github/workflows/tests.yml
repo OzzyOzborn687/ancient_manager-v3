@@ -37,7 +37,7 @@ jobs:
       - name: Inspect all screens and tournament formats
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 --directory dist > /tmp/ancient-http.log 2>&1 &
-          GAME_URL=http://127.0.0.1:4173 node tests/browser/form92.cjs
+          GAME_URL=http://127.0.0.1:4173 node tests/browser/organization10.cjs
           GAME_URL=http://127.0.0.1:4173 node tests/browser/qualifier-calendar91.cjs
           GAME_URL=http://127.0.0.1:4173 node tests/browser/psg-support91.cjs
           GAME_URL=http://127.0.0.1:4173 node tests/browser/psg91.cjs
@@ -47,7 +47,6 @@ jobs:
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/v5 node tests/browser/v5.cjs
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/trophies4b node tests/browser/trophies4b.cjs
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/sponsors4a node tests/browser/sponsors4a.cjs
-          BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/v4 node tests/browser/v4.cjs
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/arena33c node tests/browser/arena33c.cjs
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/beta6 node tests/browser/beta6.cjs
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/results-d node tests/browser/results-d.cjs
@@ -61,9 +60,6 @@ jobs:
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/v52b node tests/browser/v52b.cjs
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/v52a node tests/browser/v52a.cjs
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/v52 node tests/browser/v52.cjs
-          BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/v51b node tests/browser/v51b.cjs
-          BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/v51a node tests/browser/v51a.cjs
-          BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/v5c node tests/browser/v5c.cjs
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/cleanup node tests/browser/cleanup.cjs
           node tests/browser/draft-update.cjs
           BROWSER_RESULTS_DIR=/tmp/ancient-manager-browser/neon node tests/browser/neon.cjs

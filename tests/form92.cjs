@@ -1,5 +1,6 @@
+// Historical form/camp rules; tests/organization10.cjs covers their V10 replacement.
 'use strict';
-const assert=require('node:assert/strict'),{run:r}=require('./harness22.cjs')({modelVersion:8});
+const assert=require('node:assert/strict'),{run:r}=require('./harness22.cjs')({modelVersion:8,stopBefore:'v10/organization.js'});
 const close=(a,b,msg)=>assert(Math.abs(a-b)<1e-8,`${msg}: ${a} != ${b}`);
 r(`function fixture92(form=75,fatigue=0){fresh();S.calendar21.installedDay=100000;S.events=[{id:990,name:'Form fixture',series:'ANCIENT',day:10,pool:100000,entrants:[S.club]}];S.v4.camps={};development21().staff=1;development21().recovery=1;S.training='balanced';for(const p of roster()){p.form=form;p.fatigue=fatigue;}return roster()[0];}`);
 for(const [form,gross,loss] of [[69,2,0],[70,1.2,0],[84.99,1.2,0],[85,.7,.1],[91.99,.7,.1],[92,.4,.2],[96.99,.4,.2],[97,.2,.3],[99,.2,.3]]){

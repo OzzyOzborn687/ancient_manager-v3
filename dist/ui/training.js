@@ -83,7 +83,7 @@ tactics=function(){
   '<section class="panel training-choice33"><h2>Интенсивность тренировки</h2><div>'+
   trainingChoices33(trainingModes33,S.training,'mode',!available)+'</div></section>'+
   '<section class="panel training-form33"><h2>Форма команды</h2><p>Форма до 99: дневная база +2 / +1,2 / +0,7 / +0,4 / +0,2 по диапазонам до 70 / 85 / 92 / 97 / 99. Интенсивный режим ×1,25; усталость снижает усвоение. Высокая форма постепенно спадает. Прогноз уже учитывает прирост, спад и буткемп.</p>'+
-  (camp?'<p><b>Буткемп: '+esc(V4_CONFIG.camp.tiers[camp.tier].label)+'</b> · усиление тренировочного прироста включено в прогноз.</p>':'<p>Буткемп дополнительно усиливает рост формы. Восстановление и пропуск не дают обычной тренировочной прибавки.</p>')+'<strong>'+fmt(form)+
+  (camp?'<p><b>Буткемп: '+esc(V4_CONFIG.camp.tiers[camp.tier].label)+'</b> · усиление тренировочного прироста включено в прогноз.</p>':'<p>Постоянная база входит в организацию. Восстановление и пропуск не дают обычной тренировочной прибавки.</p>')+'<strong>'+fmt(form)+
   (available?' → '+fmt(nextForm)+' <small>'+delta(nextForm-form)+'</small>':'')+
   '</strong>'+trainingBar33(form,nextForm)+'</section>'+
   '<div class="training-layout33"><section class="panel training-choice33"><h2>Фокус тренировки</h2><div>'+
@@ -95,5 +95,5 @@ tactics=function(){
   btn('Пропустить','trainingDay33(true)',false,!available)+'</div>'+
   '<p class="sub">'+(available?'Оба действия переводят календарь на следующий день.':'Тренировка доступна в свободный игровой день.')+
   '</p>'+(lastMessage?'<p role="status">'+lastMessage+'</p>':'')+
-  '<p class="sub">Подготовка '+Math.round(development21().preparation)+'% · '+btn('Развитие клуба', "go('development')")+'</p></div>';
+  '<p class="sub">Подготовка '+Math.round(development21().preparation)+'% · '+btn('Организация', "go('development')")+'</p></div>';
 };
