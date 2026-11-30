@@ -15,7 +15,7 @@ assert(run(`(()=>{const e=fixture4();for(const t of S.teams)clubState13(t).seaso
 assert(run(`(()=>{fixture4();const e=S.events[0];e.qualification={qualVersion:1,status:'complete',qualified:[0]};const before=JSON.stringify(e);V4.install();return before===JSON.stringify(e)})()`));
 assert(run(`(()=>{fixture4();const e=S.events[0];e.qualification={qualVersion:1,status:'frozen',mode:'legacy-fixture'};const before=JSON.stringify(e);V4.install();return before===JSON.stringify(e)})()`),'previously published legacy invitations are preserved');
 // Exercise camp preparation with the current form system, separately from legacy admissions.
-({run,c}=require('./harness22.cjs')({modelVersion:8}));
+({run,c}=require('./harness22.cjs')({modelVersion:8,stopBefore:'v10/organization.js'}));
 run(`function campFixture4(){fresh();S.calendar21.installedDay=100000;S.events=[{id:800001,name:'Bootcamp test',series:'ANCIENT',day:10,duration:5,pool:100000,entrants:[S.club]}];S.v4.camps={};S.training='balanced';S.budget=1000000;for(const p of roster()){p.form=70;p.fatigue=50;p.progress21.initialForm=70;}return S.events[0];}`);
 assert(run(`(()=>{const e=campFixture4(),before=S.budget,r=Camp4.book(e.id,'elite'),once=S.budget;return r.ok&&before-once===140000&&!Camp4.book(e.id,'elite').ok&&once===S.budget&&roster().every(p=>p.form===70)&&validSave(S)})()`),'pay once, no instant form bonus');
 const effects=[];

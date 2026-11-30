@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{execFileSync}=require('node:child_process');
 // Load the shipped HTML. The root deployment currently pins its tournament script
 // to a GitHub commit via CDN; read exactly that version from the local git history.
-const scripts=[...fs.readFileSync('dist/index.html','utf8').matchAll(/<script\s+src="([^"]+)"/g)].map(m=>m[1]);
+const scripts=[...fs.readFileSync('dist/index.html','utf8').matchAll(/<script\s+src="([^"]+)"/g)].map(m=>m[1]).filter(src=>!src.startsWith('v10/')); // Historical recovery upgrades; organization10.cjs covers the replacement.
 function environment(data=new Map()){
  const els={},c=vm.createContext({console,structuredClone,URL,Blob,setTimeout:(f,ms)=>{let t=setTimeout(f,ms);t.unref();return t},clearTimeout,setInterval,clearInterval,document:{hidden:false,getElementById:id=>els[id]??={style:{},classList:{add(){},remove(){}},innerHTML:'',textContent:'',showModal(){},close(){}},addEventListener(){}},addEventListener(){},localStorage:{getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)}});
  vm.runInContext('window=globalThis',c);

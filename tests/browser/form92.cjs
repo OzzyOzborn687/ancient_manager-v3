@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const page=await browser.newPage(),base=process.env.GAME_URL||'http://127.0.0.1:4175',errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base);await page.waitForFunction(()=>ancientStartup.ready);
-  assert.equal(await page.locator('.version-badge21').innerText(),'ANCIENT MANAGER / V9.2');
+  assert.equal(await page.locator('.version-badge21').innerText(),'ANCIENT MANAGER / V10 BETA');
   await page.evaluate(()=>{fresh();S.calendar21.installedDay=100000;S.events=[{id:990,name:'Form browser fixture',series:'ANCIENT',day:10,pool:100000,entrants:[S.club]}];S.v4.camps={};S.training='balanced';development21().staff=1;development21().recovery=1;S.budget=1000000;for(const p of roster()){p.form=80;p.fatigue=20;}Camp4.book(990,'elite');go('tactics');});
   for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:1000});
