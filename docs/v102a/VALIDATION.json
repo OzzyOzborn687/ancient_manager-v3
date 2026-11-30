@@ -1,0 +1,124 @@
+{
+  "method": "1095-day macro calendar/economy/transfer checks; matches use production fast qualifier probabilities, not full detailed maps",
+  "scenarios": [
+    {
+      "scenario": "grand",
+      "days": 1095,
+      "events": 99,
+      "series": 3968,
+      "errors": [],
+      "activeFreeAgents": [],
+      "overdueCore": [],
+      "incompleteRosters": [],
+      "overdueEvents": [],
+      "reloads": [
+        {
+          "day": 390,
+          "valid": true,
+          "sameLive": true
+        },
+        {
+          "day": 730,
+          "valid": true,
+          "sameLive": true
+        },
+        {
+          "day": 1095,
+          "valid": true,
+          "sameLive": true
+        }
+      ]
+    },
+    {
+      "scenario": "mid",
+      "days": 1095,
+      "events": 99,
+      "series": 3968,
+      "errors": [],
+      "activeFreeAgents": [],
+      "overdueCore": [],
+      "incompleteRosters": [],
+      "overdueEvents": [],
+      "reloads": [
+        {
+          "day": 390,
+          "valid": true,
+          "sameLive": true
+        },
+        {
+          "day": 730,
+          "valid": true,
+          "sameLive": true
+        },
+        {
+          "day": 1095,
+          "valid": true,
+          "sameLive": true
+        }
+      ]
+    },
+    {
+      "scenario": "psg",
+      "days": 1095,
+      "events": 88,
+      "series": 3047,
+      "errors": [],
+      "activeFreeAgents": [],
+      "overdueCore": [],
+      "incompleteRosters": [],
+      "overdueEvents": [],
+      "reloads": [
+        {
+          "day": 365,
+          "valid": true,
+          "sameLive": true
+        },
+        {
+          "day": 730,
+          "valid": true,
+          "sameLive": true
+        },
+        {
+          "day": 1095,
+          "valid": true,
+          "sameLive": true
+        }
+      ]
+    }
+  ],
+  "legacyMigration": [
+    {
+      "career": "grand",
+      "valid": true,
+      "activeFA": 0,
+      "overdueCore": 0,
+      "rosters": [],
+      "ownUnchanged": true,
+      "dates": true
+    },
+    {
+      "career": "mid",
+      "valid": true,
+      "activeFA": 0,
+      "overdueCore": 0,
+      "rosters": [],
+      "ownUnchanged": true,
+      "dates": true
+    },
+    {
+      "career": "psg",
+      "valid": true,
+      "activeFA": 0,
+      "overdueCore": 0,
+      "rosters": [],
+      "ownUnchanged": true,
+      "dates": true
+    }
+  ],
+  "browser": {
+    "realTournamentSeries": 14,
+    "partialMapReload": true,
+    "timerAndMarketResponsive": true,
+    "newCareerIsolated": true
+  }
+}

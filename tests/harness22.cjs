@@ -10,6 +10,8 @@ module.exports=function(options={}){
  for(const [,src] of html.matchAll(/<script\s+src="([^"]+)"/g)){if(options.stopBefore&&src.split('?')[0]===options.stopBefore)break;if(src.startsWith('http'))throw Error('External runtime dependency '+src);vm.runInContext(fs.readFileSync(root+'/'+src.split('?')[0],'utf8'),c,{filename:src});}
  const run=code=>vm.runInContext(code,c);
  run('save=()=>{};');
+ // The unit harness drains synchronously; browser tests exercise the production scheduler.
+ if(options.backgroundSynchronous!==false)run("if(typeof Background51!=='undefined')Background51.sliceMs=Infinity;");
  if(!options.renderReal)run('render=()=>{};');
  if(options.modelVersion!==8)run('if(typeof Legacy26!=="undefined")makeLive4=Legacy26.make');
  run('fresh();S.seed=24680;');

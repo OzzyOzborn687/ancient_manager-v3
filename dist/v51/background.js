@@ -1,7 +1,9 @@
 'use strict';
 // Non-participation belongs to the calendar, not to the manager's active match.
 const Background51={
- updating:false,simulating:false,finishing:null,
+ updating:false,simulating:false,finishing:null,timer:null,timerState:null,sliceMs:6,
+ now(){return typeof performance!=='undefined'?performance.now():Date.now();},
+ schedule(){if(this.timer!==null&&this.timerState!==S){clearTimeout(this.timer);this.timer=null;this.timerState=null;}if(this.timer!==null||document.hidden||!Number.isFinite(this.sliceMs))return;const state=S;this.timerState=state;this.timer=setTimeout(()=>{this.timer=null;this.timerState=null;if(S===state)this.update({continuation102a:true});},16);},
  jobs(){return S.events.filter(e=>!e.done&&e.background51);},
  absent(e){return !!e?.background51||Array.isArray(e?.qualified13)&&!e.qualified13.includes(S.club);},
  queue(e,withdrawn=false){
@@ -40,7 +42,7 @@ const Background51={
   b.status='running';b.state=a;this.project(e);
  },
  project(e){const a=e.background51?.state;if(!a)return;Object.assign(e,{schedule6:structuredClone(a.schedule),seeds6:{...a.seeds},groupIds6:a.groupIds,gsl6:a.gsl,entrants:[...a.entrants]});},
- series(a,n){
+ series(a,n,deadline=Infinity){
   const pair=n.pair.map(v=>resolve6(a,v));
   if(pair.some(id=>!Number.isInteger(id)))throw Error('Не разрешена пара фонового турнира.');
   if(a.withdrawnV12&&pair.includes(S.club)){
@@ -54,10 +56,11 @@ const Background51={
   try{
    while(n.bo===2?sim.maps.length<2:sim.score.every(x=>x<need)){
     sim.live??=makeLive4({opponent:pair[1]},autoDraft(pair),pair);
-    const m=sim.live;let steps=0;
-    while(m.finishedSide==null&&steps++<7200)simulateTick4(m,10);
+    const m=sim.live;
+    while(m.finishedSide==null){if(m.clock>=72000)throw Error('Фоновая карта не завершилась за 20 игровых часов.');simulateTick4(m,10);if(m.finishedSide==null&&this.now()>=deadline)return false;}
     if(m.finishedSide==null)throw Error('Фоновая карта не завершилась за 20 игровых часов.');
     sim.score[m.finishedSide]++;sim.maps.push({winner:pair[m.finishedSide],duration:m.clock,gold:m.gold});sim.live=null;
+    if(this.now()>=deadline)return false;
    }
    n.maps=structuredClone(sim.maps);recordNode6(a,n,sim.score.join(':'));a.sim13=null;
   }finally{this.simulating=false;}
@@ -77,24 +80,33 @@ const Background51={
  },
  update(){
   if(this.updating||this.finishing||!S?.v5?.sceneReady)return;
-  this.updating=true;
+  this.updating=true;const deadline=this.now()+this.sliceMs;let pending=false,changed=false;
   try{
    for(const e of [...S.events])if(!e.done&&e.day<=S.day&&e.id!==S.active?.event&&!Qualifiers.isRegional(e)&&Array.isArray(e.qualified13)&&!e.qualified13.includes(S.club))this.queue(e);
-   for(const e of this.jobs()){
-    if(e.day>S.day)continue;
+   const jobs=this.jobs();
+   for(let i=0;i<jobs.length;i++){
+    const e=jobs[i];if(e.day>S.day)continue;
+    const waiting=e.background51.state;if(waiting?.schedule[waiting.cursor]?.day13>S.day)continue;
+    if(this.now()>=deadline){pending=true;break;}
     try{this.create(e);const a=e.background51.state;if(!a)continue;
-    let guard=0;
-    while(guard++<1000){
-     if(a.cursor>=a.schedule.length){if(phaseNext6(a))continue;if(S.day>=e.day+(e.duration||1)-1)this.finish(e);break;}
-     const n=a.schedule[a.cursor];if((n.day13??e.day)>S.day)break;
-     if(!n.score)this.series(a,n);a.cursor++;this.project(e);
-    }
-    delete e.background51.error;
-    }catch(error){const message=String(error?.message||error);if(e.background51.error!==message)log(e.name+' · фоновая симуляция приостановлена: '+message);e.background51.error=message;}
+     let guard=0;
+     while(guard++<1000){
+      if(this.now()>=deadline){pending=true;break;}
+      if(a.cursor>=a.schedule.length){if(phaseNext6(a)){this.project(e);changed=true;continue;}if(S.day>=e.day+(e.duration||1)-1){this.finish(e);changed=true;}break;}
+      const n=a.schedule[a.cursor];if((n.day13??e.day)>S.day)break;
+      if(busy13){pending=true;break;}
+      if(!n.score&&this.series(a,n,deadline)===false){pending=true;break;}
+      a.cursor++;this.project(e);changed=true;
+     }
+     delete e.background51.error;
+     if(pending&&this.now()>=deadline)break;
+    }catch(error){const message=String(error?.message||error);if(e.background51.error!==message)log(e.name+' · фоновая симуляция приостановлена: '+message);e.background51.error=message;changed=true;}
    }
   }finally{this.updating=false;}
+  if(changed){save();if(!busy13&&['home','calendar','bracket'].includes(page)&&!document.querySelector?.('dialog[open]'))render();}
+  if(pending)this.schedule();
  },
- panel(){const jobs=this.jobs();return jobs.length?'<section class="panel background51"><h2>Турниры без участия клуба</h2><p>Управление клубом доступно. Результаты обновляются при переходе игровых дней.</p>'+jobs.map(e=>'<div class="news"><b>'+esc(e.name)+'</b><p>'+date(e.day)+' · '+(e.background51.error?'Пауза: '+esc(e.background51.error):e.background51.status==='queued'?'Ожидает старта':'Идёт · сыграно серий '+e.background51.state.cursor)+'</p>'+btn('Сетка и результаты','showBracket('+e.id+')')+'</div>').join('')+'</section>':'';},
+ panel(){const jobs=this.jobs();return jobs.length?'<section class="panel background51"><h2>Турниры без участия клуба</h2><p>Управление клубом доступно. Результаты обновляются при переходе игровых дней.</p>'+jobs.map(e=>'<div class="news"><b>'+esc(e.name)+'</b><p>'+date(e.day)+' · '+(e.background51.error?'Пауза: '+esc(e.background51.error):e.background51.status==='queued'?'Ожидает старта':'Идёт · сыграно серий '+(e.background51.state?.cursor||0))+'</p>'+btn('Сетка и результаты','showBracket('+e.id+')')+'</div>').join('')+'</section>':'';},
  valid(x){
   for(const e of x.events){
    const b=e.background51;if(!b)continue;
@@ -177,3 +189,7 @@ function skipUpcomingTournament51B(eventId){
  campEvent4=parent?.id??null;selectedQualifierEvent=parent?.id??null;
  render();return true;
 }
+
+// Timers belong to the current career; hidden tabs resume only when visible again.
+const freshBeforeBackground102A=fresh;fresh=function(...args){if(Background51.timer!==null)clearTimeout(Background51.timer);Background51.timer=null;Background51.timerState=null;return freshBeforeBackground102A(...args);};
+if(typeof document.addEventListener==='function')document.addEventListener('visibilitychange',()=>{if(!document.hidden)Background51.update();});
