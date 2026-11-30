@@ -2,7 +2,7 @@
 const QualifierCalendar91={
  lead:14,repairing:false,
  children(p){return Object.values(p.qualification?.regionalEvents||{}).map(id=>S.events.find(e=>e.id===id)).filter(e=>e?.v5Qualifier);},
- started(e){return e.done||S.active?.event===e.id||[...(e.regionalState?.schedule||[]),...(e.schedule6||[]),...(e.background51?.state?.schedule||[])].some(n=>n.score);},
+ started(e){return !!e.background51?.state?.sim13||!!e.regionalState?.sim13||e.done||S.active?.event===e.id||[...(e.regionalState?.schedule||[]),...(e.schedule6||[]),...(e.background51?.state?.schedule||[])].some(n=>n.score);},
  shift(e,day){const base=(e.regionalState||e.background51?.state)?.startDay13??e.day,delta=day-base;if(!delta&&day===e.day)return;e.originalDay13??=e.day;e.day=day;const seen=new Set();for(const a of [e.regionalState,e.background51?.state]){if(!a)continue;if(Number.isFinite(a.startDay13))a.startDay13+=delta;for(const n of a.schedule||[])seen.add(n);}for(const n of e.schedule6||[])seen.add(n);for(const n of seen)for(const key of ['day13','slot13','phaseFloor13'])if(Number.isFinite(n[key]))n[key]+=delta;},
  makePlan(p,cs,own,baseline){
   const q=p.qualification,fixed=cs.some(c=>this.started(c)),duration=cs.length?Math.max(...cs.map(c=>c.duration||6)):8;
@@ -49,7 +49,7 @@ const installBeforeCalendar91=Admissions5.install;Admissions5.install=function(.
 const migrateBeforeCalendar91=migrate;migrate=function(...a){QualifierCalendar91.repair();const r=migrateBeforeCalendar91(...a);QualifierCalendar91.repair();return r;};
 // The former calendar decorators moved every unrelated future event after each finish.
 finishCalendar13=function(e){if(Background51.finishing===e.id){e.completedDay20=S.day;return;}const until=Math.max(S.day,e.day+(e.duration||1)-1);while(S.day<until)tick();e.completedDay20=S.day;QualifierCalendar91.repair();};
-const backgroundBeforeCalendar91=Background51.update;Background51.update=function(...a){QualifierCalendar91.repair();return backgroundBeforeCalendar91.apply(this,a);};
+const backgroundBeforeCalendar91=Background51.update;Background51.update=function(...a){if(!a[0]?.continuation102a)QualifierCalendar91.repair();return backgroundBeforeCalendar91.apply(this,a);};
 const queueBeforeCalendar91=Background51.queue;Background51.queue=function(e,withdrawn=false){if(!withdrawn&&QualifierCalendar91.waiting(e))return;return queueBeforeCalendar91.call(this,e,withdrawn);};
 const ruleBeforeCalendar91=UI5.rule;UI5.rule=function(e){return ruleBeforeCalendar91.call(this,e).replace('Полный состав участников подтверждается минимум за 15 дней до начала турнира. Квалификация завершается до этого срока. При позднем определении участников старт переносится.','Квалификации начинаются за 14 дней до основного турнира. Основной турнир ожидает результаты отбора; при задержке расписание переносится без автоматического отказа клуба от участия.');};
 
