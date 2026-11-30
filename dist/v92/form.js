@@ -97,7 +97,7 @@ resultImpact13=function(m){const counted=m.careerResult13,r=impactBeforeForm92(m
 const nodeBeforeForm92=recordNode6;
 recordNode6=function(a,n,...args){
  const had=!!n.score,r=nodeBeforeForm92(a,n,...args);
- if(!had&&n.score&&!n.formApplied92&&!n.forfeitV12){
+ if(!had&&n.score&&!n.formApplied92&&!n.forfeitV12&&!n.forfeit102){
   n.formApplied92=true;Form92.settle(n.pair.map(v=>resolve6(a,v)),n.formStats92);delete n.formStats92;
  }
  return r;
