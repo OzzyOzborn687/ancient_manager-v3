@@ -60,7 +60,7 @@ bracketView=function(){
  if(!Qualifiers.isRegional(e))return html;
  const parent=S.events.find(p=>p.id===e.qualifierFor);
  const a= S.active?.event===e.id;
- return '<section class="panel qualifier-prize">'+inviteIcon()+'<div><span class="eyebrow">ТРОФЕЙ КВАЛИФИКАЦИИ</span><h2>Инвайт на '+esc(parent?.name||'основной турнир')+'</h2><p>Проходят '+e.quota+' лучших. '+(e.done?'Обладатели: '+e.inviteWinners.map(id=>esc(S.teams[id].name)).join(', '):'Все серии BO3.')+'</p>'+(!e.done&&!S.active&&nextEvent()?.id===e.id&&e.day<=S.day?btn('Начать квалификацию','startEvent()',true):a?btn('Матч-центр →',"go('match')",true):'')+'</div></section>'+html.replace('Гранд-финал · BO5','Гранд-финал · BO3');
+ return '<section class="panel qualifier-prize">'+inviteIcon()+'<div><span class="eyebrow">ТРОФЕЙ КВАЛИФИКАЦИИ</span><h2>Инвайт на '+esc(parent?.name||'основной турнир')+'</h2><p>Проходят '+e.quota+' лучших. '+(e.done?'Обладатели: '+e.inviteWinners.map(id=>esc(S.teams[id].name)).join(', '):(e.playoff104&&e.quota===1?'Все серии BO3, гранд-финал BO5.':'Все серии BO3.'))+'</p>'+(!e.done&&!S.active&&nextEvent()?.id===e.id&&e.day<=S.day?btn('Начать квалификацию','startEvent()',true):a?btn('Матч-центр →',"go('match')",true):'')+'</div></section>'+(e.playoff104?html:html.replace('Гранд-финал · BO5','Гранд-финал · BO3'));
 };
 const winsBeforeScene=wins20;
 wins20=function(...args){return winsBeforeScene(...args).filter(e=>!Qualifiers.isRegional(e));};

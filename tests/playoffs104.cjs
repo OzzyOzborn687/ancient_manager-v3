@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),{run:r}=require('./harness22.cjs')({modelVersion:8});
+r('function reloadWithoutBackground104(){const before=Background51.update;Background51.update=()=>{};try{migrate();}finally{Background51.update=before;}}');
+// Every bracket size, both slot counts, varied winners: no unresolved/byes or self matches.
+for(let n=2;n<=8;n++)for(const quota of [1,2])for(let pattern=0;pattern<12;pattern++){
+ r(`fresh();S.calendar21.installedDay=100000;S.events=S.events.filter(e=>e.name==='DreamLeague Season 30');var p=S.events[0];Admissions5.freeze(p);var e=S.events.find(e=>e.qualifierFor===p.id);var a=e.regionalState;e.entrants=a.entrants=e.entrants.slice(0,${n});e.quota=${quota};Playoffs104.build(e,a);var defeats={};S.day=100;Qualifiers.backgroundBusy=true;`);
+ r(`for(const node of a.schedule){var pair=node.pair.map(v=>resolve6(a,v));if(pair.some(id=>!Number.isInteger(id)||!e.entrants.includes(id))||pair[0]===pair[1])throw Error('invalid pair');var winner=(node.id*7+${pattern})%3===0?1:0;var loser=pair[1-winner];defeats[loser]=(defeats[loser]||0)+1;recordNode6(a,node,winner?(node.bo===5?'1:3':'1:2'):(node.bo===5?'3:1':'2:1'));a.cursor++;}phaseNext6(a);`);
+ assert.equal(r('Object.keys(a.placements).length'),n,`placements n${n} q${quota}`);
+ assert(r(`Object.entries(a.placements).filter(([id,place])=>place<=${quota}).length===${quota}`));
+ assert(r('Object.entries(a.placements).filter(([id,place])=>place>2).every(([id])=>defeats[id]===2)'),'eliminated only after second defeat');
+ assert.equal(r('a.schedule.filter(n=>n.bo===5).length'),quota===1?1:0);
+ assert(r('a.qualifyRefs104.every(ref=>Number.isInteger(resolve6(a,ref)))'));
+}
+console.log('PASS every 2–8 team DE bracket, 1/2 slots, varied outcomes, second-loss eliminations, no fake/byes/self matches');
+// Existing edition tests perform all real record/finish transitions and validate completed saves.
+r("fresh();S.calendar21.installedDay=100000;S.events=S.events.filter(e=>e.name==='BLAST Slam VI');var parent=S.events[0];Admissions5.freeze(parent);var child=S.events.find(e=>e.qualifierRegion==='NA');var state=child.regionalState;var node=state.schedule[0];S.day=child.day;Qualifiers.backgroundBusy=true;recordNode6(state,node,'1:2');state.cursor++;var played=JSON.stringify(child);S=JSON.parse(JSON.stringify(S));reloadWithoutBackground104();");
+assert(r('played===JSON.stringify(S.events.find(e=>e.qualifierRegion===\'NA\'))&&validSave(S)'),'partial playoff reload exact');
+// Migrate an untouched saved round robin; keep already played and unrelated qualifiers intact.
+r("fresh();S.calendar21.installedDay=100000;S.events=S.events.filter(e=>e.name==='BLAST Slam VI');var parent=S.events[0];Admissions5.freeze(parent);var child=S.events.find(e=>e.qualifierRegion==='NA');delete child.playoff104;delete child.seedOrder104;child.formatKey6='qualifier5n'+child.entrants.length;child.regionalState=null;var deHook=Qualifiers.regionalState;Qualifiers.regionalState=stateBeforePlayoff104;Qualifiers.regionalState(child);Qualifiers.regionalState=deHook;var rrMatches=child.schedule6.length;reloadWithoutBackground104();");assert(r('child.playoff104&&child.schedule6.length===4&&validSave(S)'),'unplayed RR converted');
+r("delete child.playoff104;delete child.seedOrder104;child.formatKey6='qualifier5n'+child.entrants.length;child.regionalState=null;Qualifiers.regionalState=stateBeforePlayoff104;var rr=Qualifiers.regionalState(child);Qualifiers.regionalState=deHook;S.day=child.day;Qualifiers.backgroundBusy=true;recordNode6(rr,rr.schedule[0],'2:0');rr.cursor++;var rrSaved=JSON.stringify(child);Playoffs104.upgrade();");assert(r('rrSaved===JSON.stringify(child)&&!child.playoff104&&validSave(S)'),'played RR preserved');
+console.log('PASS partial reload, migration of unplayed RR, preservation of already played RR');
+r("fresh();S.calendar21.installedDay=100000;S.events=S.events.filter(e=>e.name==='BLAST Slam VI');Admissions5.freeze(S.events[0]);var e=S.events.find(e=>e.qualifierRegion==='NA');var a=e.regionalState;S.day=100;Qualifiers.backgroundBusy=true;for(const n of a.schedule.slice(0,-1)){recordNode6(a,n,'2:1');a.cursor++;}var n=a.schedule.at(-1),score=Qualifiers.fastRegionalSeries(a,n);");assert(r("n.bo===5&&score.split(':').some(v=>v==='3')&&n.maps.length>=3&&validSave(S)"));console.log('PASS actual BO5 qualifier simulation reaches 3 map wins with valid saved map results');
