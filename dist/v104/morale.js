@@ -64,13 +64,20 @@ const Morale104 = {
         index < Math.ceil(ranked.length*3/4) ? 'contender' : 'underdog'}
     ]));
   },
+  freezeSeries(a,n) {
+    if (!n || n.moraleRatings104b || n.score) return;
+    const ids=n.pair.map(v=>resolve6(a,v));
+    if (ids.length!==2 || ids.some(id=>!Number.isInteger(id)||!S.teams[id]||!roster(S.teams[id]).length)) return;
+    n.moraleRatings104b=Object.fromEntries(ids.map(id=>[id,this.ovr(id)]));
+  },
   series(a,n,players=id=>roster(S.teams[id])) {
-    if (n.w == null || n.l == null || n.forfeitV12 || n.forfeit102) return;
+    if (n.w == null || n.l == null || n.forfeitV12!=null || n.forfeit102) return;
     const values = a.moraleExpect104;
-    const gap = (values?.[n.w]?.ovr ?? this.ovr(n.w)) - (values?.[n.l]?.ovr ?? this.ovr(n.l));
+    const frozen=n.moraleRatings104b;
+    const gap = (frozen?.[n.w] ?? values?.[n.w]?.ovr ?? this.ovr(n.w)) - (frozen?.[n.l] ?? values?.[n.l]?.ovr ?? this.ovr(n.l));
     const win = gap <= -4 ? 6 : gap >= 4 ? 2 : 4;
     const loss = gap <= -4 ? -7 : gap >= 4 ? 0 : -3;
-    for (const p of players(n.w)) this.apply(p,win,gap<=-4?'Победа над фаворитом':'Победа в серии');
+    for (const p of players(n.w)) this.apply(p,win,gap<=-4?'Победа сверх ожиданий · над фаворитом':gap>=4?'Ожидаемая победа':'Победа в равной серии');
     for (const p of players(n.l)) this.apply(p,loss,gap<=-4?'Поражение от аутсайдера':'Поражение в серии');
   },
   eventDelta(category,place,count) {
@@ -86,7 +93,7 @@ const Morale104 = {
     for (const [id,place] of Object.entries(event.placements6 || {})) {
       if (+id===event.withdrawnClub || (+id===S.club&&event.skippedV12)) continue;
       const category = a.moraleExpect104[id]?.category;
-      if (!category || !a.schedule.some(n=>n.score&&!n.forfeitV12&&!n.forfeit102&&n.pair.some(v=>resolve6(a,v)===+id))) continue;
+      if (!category || !a.schedule.some(n=>n.score&&n.forfeitV12==null&&!n.forfeit102&&n.pair.some(v=>resolve6(a,v)===+id))) continue;
       const delta = this.eventDelta(category,place,a.entrants.length);
       for (const p of roster(S.teams[id])) this.apply(p,delta,event.name+' · место '+place+' · '+this.labels[category]);
     }
@@ -143,7 +150,7 @@ recordNode6 = function(a,n,...args) {
     return participants.length?participants:roster(S.teams[id]);
   });
   const result=recordBeforeMorale104(a,n,...args);
-  if (n.score && !n.forfeitV12 && !n.forfeit102 && ids.every(id=>S.teams[id])) {
+  if (n.score && n.forfeitV12==null && !n.forfeit102 && ids.every(id=>S.teams[id])) {
     Morale104.countRoleSeries(ids,lineups);
     Morale104.series(a,n,id=>(lineups[ids.indexOf(id)]||[]).filter(p=>p.team===id));
   }
@@ -202,6 +209,9 @@ Match8.unit = function(m,p) {
 };
 const makeBeforeMorale104 = makeLive4;
 makeLive4 = function(...args) {
+  const [active]=args;
+  const node=active?.schedule?.[active.cursor];
+  if(node) Morale104.freezeSeries(active,node);
   const m=makeBeforeMorale104(...args);
   if (isModel8(m)) {
     m.moraleVersion104=1;

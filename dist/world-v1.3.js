@@ -143,7 +143,7 @@ function assignDates13(a){let e=S.events.find(e=>e.id===a.event),base=a.startDay
  for(let n of a.schedule){let dep=n.pair.filter(x=>typeof x==='object').map(x=>a.schedule[x.id]?.slot13??base),pair=n.pair.map(v=>resolve6(a,v));if(n.slot13==null)n.slot13=Math.max(phaseBase,lastSlot,n.phaseFloor13??base,...dep.map(d=>d+.5),...pair.filter(Number.isInteger).map(id=>free[id]??base));for(let id of pair.filter(Number.isInteger))free[id]=n.slot13+(n.bo===5?1:.5);n.day13=Math.floor(n.slot13);lastSlot=n.slot13;}
  e.duration=Math.max(e.duration||1,Math.ceil(Math.max(base,...a.schedule.map(n=>n.slot13))+1-e.day));
 }
-function advanceSeriesDay13(a,n){assignDates13(a);while(S.day<n.day13)tick();}
+function advanceSeriesDay13(a,n){assignDates13(a);while(S.day<n.day13)tick();if(typeof Morale104!=='undefined')Morale104.freezeSeries(a,n);}
 const recordNodeBase13=recordNode6;recordNode6=function(a,n,sc){if(n.score)return;advanceSeriesDay13(a,n);recordNodeBase13(a,n,sc);};
 const phaseBase13=phaseNext6;phaseNext6=function(a){let count=a.schedule.length,ok=phaseBase13(a);if(ok){let latest=Math.max(a.startDay13||S.day,...a.schedule.slice(0,count).map(n=>n.slot13??S.day));for(let n of a.schedule.slice(count))n.phaseFloor13=latest+.5;assignDates13(a);}return ok;};
 function prepareOwn13(a,n,pair){a.opponent=pair.find(id=>id!==S.club);a.bo=n.bo;a.stage=n.label;a.matchKey=a.event+'-'+n.id;a.round=a.cursor;a.score=[0,0];a.maps=[];a.live=null;a.seriesDone=false;}

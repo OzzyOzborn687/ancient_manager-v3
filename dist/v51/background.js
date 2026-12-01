@@ -43,6 +43,7 @@ const Background51={
  },
  project(e){const a=e.background51?.state;if(!a)return;Object.assign(e,{schedule6:structuredClone(a.schedule),seeds6:{...a.seeds},groupIds6:a.groupIds,gsl6:a.gsl,entrants:[...a.entrants]});},
  series(a,n,deadline=Infinity){
+  if(typeof Morale104!=='undefined')Morale104.freezeSeries(a,n);
   const pair=n.pair.map(v=>resolve6(a,v));
   if(pair.some(id=>!Number.isInteger(id)))throw Error('Не разрешена пара фонового турнира.');
   if(a.withdrawnV12&&pair.includes(S.club)){
