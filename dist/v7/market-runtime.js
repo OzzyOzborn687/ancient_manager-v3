@@ -18,7 +18,7 @@ const Market7={
   if(this.busy(p.team))return {key:'keep',label:'Не продаётся сейчас',reason:'Клуб участвует в турнире. Вернитесь после его завершения.'};
   if(p.active&&!this.replacement(p))return {key:'keep',label:'Нет замены',reason:'Клуб не отпустит игрока без замены на его позиции.'};
   if(p.active&&key&&c?.lastResults?.slice(-3).length===3&&c.lastResults.slice(-3).every(Boolean))return {key:'keep',label:'Состав сохраняется',reason:'Клуб сохраняет успешный состав после трёх побед.'};
-  if(listing==='listed'||!p.active||p.morale<55)return {key:'listed',label:'Трансферный список',reason:''};
+  if(listing==='listed'||!p.active||(typeof Morale104==='undefined'?p.morale<55:Morale104.stance(p)==='unsettled'))return {key:'listed',label:'Трансферный список',reason:''};
   if(listing==='available'||p.contract<=90)return {key:'available',label:'Готов обсуждать',reason:''};
   return key?{key:'key',label:'Ключевой игрок',reason:'Клуб потребует повышенную компенсацию за лидера.'}:{key:'available',label:'Готов обсуждать',reason:''};
  },
@@ -31,7 +31,8 @@ const Market7={
   return '';
  },
  quote(p){const status=this.status(p),role=(my().mix91||my().psg91)&&!roster().some(q=>q.role===p.role)?'starter':this.wants(p,'rotation')?'starter':'rotation',contract=p.contract<=90?.68:p.contract<=180?.85:1,factor=status.key==='key'?1.55:status.key==='listed'?.9:1.15;
-  return {fee:Math.max(0,Math.round(value(p)*(p.team===null?.15:factor*contract)/1000)*1000),salary:Math.max(1000,Math.ceil(p.salary*(role==='starter'?1.12:1.25)/100)*100),days:365,role,status:status.label,key:status.key,reason:status.key==='keep'?status.reason:''};
+  const baseSalary=Math.max(1000,Math.ceil(p.salary*(role==='starter'?1.12:1.25)/100)*100);
+  return {fee:Math.max(0,Math.round(value(p)*(p.team===null?.15:factor*contract)/1000)*1000),salary:typeof Morale104==='undefined'?baseSalary:Morale104.moveSalary(p,baseSalary),days:365,role,status:status.label,key:status.key,reason:status.key==='keep'?status.reason:''};
  },
  note(d,text){d.message=text;d.history.push({day:S.day,text});},
  refresh(){save();render();},
