@@ -42,7 +42,17 @@ const Interface9={
   document.body.dataset.page=page;document.body.dataset.v9Group=group.id;
  },
  titleBlock(k,title,desc='',right=''){return '<header class="v9-title"><div><small>'+k+'</small><h1>'+title+'</h1>'+(desc?'<p>'+desc+'</p>':'')+'</div>'+(right?'<div class="v9-title-actions">'+right+'</div>':'')+'</header>';},
- metrics(){const r=readiness33C();return '<div class="v9-metrics">'+[['OVR',r.ovr],['SIN',r.sin],['Форма',r.form],['Энергия',r.energy]].map(([s,n])=>'<div><small>'+s+'</small><b>'+Math.round(n)+(s==='Энергия'?'%':'')+'</b></div>').join('')+'</div>';},
+ metrics(){
+  const stats=readiness33C();
+  const metrics=[['OVR',stats.ovr],['SIN',stats.sin],['Форма',stats.form],['Энергия',stats.energy]];
+  const players=roster();
+  const morale=players.length?Math.round(stats.morale)+'/100':'—';
+  const low=players.filter(p=>p.morale<50).length;
+  return '<div class="v9-metrics">'+metrics.map(([label,value])=>
+   '<div><small>'+label+'</small><b>'+Math.round(value)+(label==='Энергия'?'%':'')+'</b></div>'
+  ).join('')+'<div class="v9-morale" title="Средняя мораль игроков основы"><small>Мораль</small><b>'+morale+'</b>'+
+   (low?'<span>Ниже 50: '+low+'</span>':'')+'</div></div>';
+ },
  event(){return S.events.find(e=>e.id===S.active?.event)||nextEvent();},
  home(){
   const e=this.event(),a=S.active,team=my(),opponent=S.teams[a?.opponent],camp=e&&Camp4.plans()[Camp4.key(e.id)],invite=Qualifiers.isRegional(e)?S.events.find(v=>v.id===e.qualifierFor):e;
