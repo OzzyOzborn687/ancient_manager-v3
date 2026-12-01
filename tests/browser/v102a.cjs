@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{
- const p=await b.newPage(),errors=[],base=process.env.GAME_URL||'http://127.0.0.1:4182';p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>ancientStartup.ready);assert((await p.title()).includes('V10.2 A'));
+ const p=await b.newPage(),errors=[],base=process.env.GAME_URL||'http://127.0.0.1:4182';p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>ancientStartup.ready);assert((await p.title()).includes('V10.3'));
  // A whole real tournament must yield to timers and navigation while calculating.
  const call=await p.evaluate(()=>{fresh();S.calendar21.installedDay=100000;S.events=[{id:990,name:'Responsive background',series:'FISSURE',day:0,duration:6,pool:1000000,qualified13:S.teams.filter(t=>t.id!==S.club&&roster(t).length===5).slice(0,8).map(t=>t.id)}];S.day=20;Background51.queue(S.events[0]);window.beatsA=[];window.heartbeatA=setInterval(()=>beatsA.push({at:performance.now(),pending:!S.events[0].done}),16);const t=performance.now();Background51.update();go('market');return {elapsed:performance.now()-t,partial:!!S.events[0].background51.state||!!Background51.timer,done:S.events[0].done,valid:validSave(S)};});
  console.log('first call',call);assert(call.partial&&!call.done&&call.valid,'first call leaves a valid partial map');assert(call.elapsed<1500,'initial update does not run a whole tournament');assert(await p.locator('.m7-market').isVisible());

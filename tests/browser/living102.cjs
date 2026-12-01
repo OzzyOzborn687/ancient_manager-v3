@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{
- const p=await b.newPage(),errors=[],base=process.env.GAME_URL||'http://127.0.0.1:4182';p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>ancientStartup.ready);assert((await p.title()).includes('V10.2'));
+ const p=await b.newPage(),errors=[],base=process.env.GAME_URL||'http://127.0.0.1:4182';p.on('pageerror',e=>errors.push(e.message));await p.goto(base);await p.waitForFunction(()=>ancientStartup.ready);assert((await p.title()).includes('V10.3'));
  await p.evaluate(()=>{fresh();S.calendar21.installedDay=100000;S.events=[{id:990,name:'Later',series:'ANCIENT',day:5000,pool:1000}];for(let i=0;i<40;i++)tick();go('reshuffles');});
  assert(await p.locator('.live102-summary').isVisible());assert(await p.evaluate(()=>Live102.store().deals.some(d=>d.stage==='signed')&&S.reshuffleWindowsV1.length===0&&validSave(S)));
  for(const width of [320,390,768,1440]){await p.setViewportSize({width,height:1000});assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'scene overflow '+width);}
