@@ -26,7 +26,7 @@ playerGrowth13=function(p,mode,facility,focus){if(p.retired)return;ensureDevelop
   let amount=rest?0:.006*staff.growth[d.staff-1]*clamp(headroom/8,.15,1)*energy*q*(intense?1.1:1)*(p.active?1:.2);
   if(headroom>0)p.skill=Math.min(p.potential,p.skill+amount);
   if(!rest&&p.attributes13&&Number.isFinite(p.attributes13[focus]))p.attributes13[focus]=clamp(p.attributes13[focus]+amount*2,40,99);
-  p.fatigue=clamp(p.fatigue+fatigueDelta21(p,rest?-12:intense?6:3));p.morale=clamp(p.morale+(rest?.5:intense?-.3:.05)+(p.active?0:-.2),20,98);
+  p.fatigue=clamp(p.fatigue+fatigueDelta21(p,rest?-12:intense?6:3));
   if(!rest&&focus==='versatility'){let h=playerPool4(p)[(S.day+p.id)%playerPool4(p).length]?.hero;if(h)p.heroPractice13[h]=Math.min(20,(p.heroPractice13[h]||0)+.12*DEVELOPMENT21.base.speed[d.base-1]);}
   g.lastDailyDay=S.day;
  }
@@ -40,7 +40,7 @@ const tickBefore21=tick;tick=function(){ensureDevelopment21();tickBefore21();for
 resultImpact13=function(m){if(m.careerResult13)return;m.careerResult13=true;ensureDevelopment21();let ids=m.sides.map(s=>s.team),winner=m.finishedSide,official=m.scope13!=='scrim';
  for(let side of [0,1]){let t=S.teams[ids[side]],c=clubState13(t),victory=side===winner;for(let p of roster(t)){
   if(official)formRecord21(p,victory,S.active?.event??null);
-  p.morale=clamp(p.morale+(victory?1.5:-1.5),20,98);let hero=m.sides[side].heroes.find(q=>q.role===p.role)?.hero;if(hero)p.heroPractice13[hero]=Math.min(20,(p.heroPractice13[hero]||0)+.35);
+  let hero=m.sides[side].heroes.find(q=>q.role===p.role)?.hero;if(hero)p.heroPractice13[hero]=Math.min(20,(p.heroPractice13[hero]||0)+.35);
  }
  if(!official)continue;c.development21.preparation=clamp(c.development21.preparation-2);c.maps++;c.wins+=Number(victory);c.lastResults.push(victory);c.lastResults=c.lastResults.slice(-10);
  }

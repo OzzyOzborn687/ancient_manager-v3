@@ -42,3 +42,5 @@ img{max-width:100%}.mb-report{min-width:0}.mb-picker{display:flex;align-items:ce
 .v9-home-invite{grid-column:1/-1;margin:0;padding:10px 0;border-top:1px solid var(--line)}.v9-home-invite summary{font-size:11px}.v9-home-invite .panel{margin-top:15px}.v9-home-invite h2{font-size:24px}.v9-home-invite p{margin:8px 0;font-size:12px}
 body.v9 :is(.t52-card,.ta-card,.el52-card,.gf52-card,.rd-card){font-family:MD,sans-serif!important}
 body.v9 .gf52-logo{border-color:var(--gold)!important;box-shadow:0 0 25px #e5bf6926!important}body.v9 .gf52-team h2{color:var(--gold)!important}
+
+.v9-morale b{white-space:nowrap}.v9-morale span{display:block;color:#ffbd80;font-size:11px;margin-top:3px}.v9-home-foot .v9-metrics{flex-wrap:wrap}
