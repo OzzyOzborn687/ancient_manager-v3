@@ -196,10 +196,10 @@ const Admissions5={
  },
  validChild(e,state){
   const parent=state.events.find(p=>p.id===e.qualifierFor),q=parent?.qualification,ids=e.entrants;
-  if(!q||q.majorVersion!==5||q.regionalEvents?.[e.qualifierRegion]!==e.id||e.quota!==q.policy.quotas[e.qualifierRegion]||!Array.isArray(ids)||ids.length<e.quota||ids.length>16||e.formatKey6!=='qualifier5n'+ids.length||new Set(ids).size!==ids.length||ids.some(id=>!state.teams[id]||(!LegacyAdmissions5.recognizes(parent)&&q.invited.some(v=>v.team===id))||!e.entry5?.[id]||![1,2,3].includes(e.entry5[id].tier)||!REGIONS5.includes(e.entry5[id].region)||!this.members(e.qualifierRegion,{homeRegion:e.entry5[id].region,tier:e.entry5[id].tier})))return false;
+  if(!q||q.majorVersion!==5||q.regionalEvents?.[e.qualifierRegion]!==e.id||e.quota!==q.policy.quotas[e.qualifierRegion]||!Array.isArray(ids)||ids.length<e.quota||ids.length>16||e.formatKey6!==(e.playoff104?'qualifier104n'+ids.length+'q'+e.quota:'qualifier5n'+ids.length)||new Set(ids).size!==ids.length||ids.some(id=>!state.teams[id]||(!LegacyAdmissions5.recognizes(parent)&&q.invited.some(v=>v.team===id))||!e.entry5?.[id]||![1,2,3].includes(e.entry5[id].tier)||!REGIONS5.includes(e.entry5[id].region)||!this.members(e.qualifierRegion,{homeRegion:e.entry5[id].region,tier:e.entry5[id].tier})))return false;
   if(e.done&&(!Array.isArray(e.inviteWinners)||e.inviteWinners.length!==e.quota||new Set(e.inviteWinners).size!==e.quota||e.inviteWinners.some(id=>!ids.includes(id))))return false;
   const a=state.active?.event===e.id?state.active:e.regionalState;
-  for(const n of a?.schedule||e.schedule6||[])if(n.bo!==3||!Array.isArray(n.pair)||n.pair.length!==2||n.pair[0]===n.pair[1]||n.pair.some(id=>!ids.includes(id))||n.w!==undefined&&n.w!==null&&!n.pair.includes(n.w))return false;
+  for(const n of a?.schedule||e.schedule6||[])if((n.bo!==3&&!(e.playoff104&&e.quota===1&&n.championship&&n.bo===5))||!Array.isArray(n.pair)||n.pair.length!==2||n.pair[0]===n.pair[1]||n.pair.some(v=>typeof v==='number'?!ids.includes(v):!e.playoff104||!Number.isInteger(v?.id)||v.id<0||v.id>=n.id||!['w','l'].includes(v.out))||n.w!==undefined&&n.w!==null&&!n.pair.map(v=>typeof v==='number'?v:(a?.schedule||e.schedule6||[])[v.id]?.[v.out]).includes(n.w))return false;
   return true;
  }
 };
@@ -243,7 +243,7 @@ phaseNext6=function(a){
  }
  return phase5(a);
 };
-Qualifiers.finishRegional=function(a,...args){const e=S.events.find(e=>e.id===a.event);if(e?.v5Qualifier)ranks6(a).forEach((r,i)=>a.placements[r.id]=i+1);const result=finishRegional5.call(this,a,...args);if(e?.v5Qualifier)e.champion=+Object.keys(e.placements6).find(id=>e.placements6[id]===1);return result;};
+Qualifiers.finishRegional=function(a,...args){const e=S.events.find(e=>e.id===a.event);if(e?.v5Qualifier&&!e.playoff104)ranks6(a).forEach((r,i)=>a.placements[r.id]=i+1);const result=finishRegional5.call(this,a,...args);if(e?.v5Qualifier)e.champion=+Object.keys(e.placements6).find(id=>e.placements6[id]===1);return result;};
 const start5=startEvent;
 startEvent=function(...args){
  const e=nextEvent();if(e?.qualification?.majorVersion!==5||S.active||e.day>S.day)return start5(...args);
