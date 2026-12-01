@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
 (async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{
  const p=await b.newPage(),errors=[],failed=[],base=process.env.GAME_URL||'http://127.0.0.1:4180';p.on('pageerror',e=>errors.push(e.message));p.on('response',r=>{if(r.status()>=400&&r.url().includes('/v10/'))failed.push(r.url());});
  await p.goto(base);await p.waitForFunction(()=>ancientStartup.ready);await p.evaluate(()=>{fresh();S.budget=10000000;go('development');});
- assert((await p.title()).includes('V10.2'));assert.equal(await p.locator('.org10-nav button').count(),6);
+ assert((await p.title()).includes('V10.3'));assert.equal(await p.locator('.org10-nav button').count(),6);
  for(const width of [320,390,768,1440]){await p.setViewportSize({width,height:1000});for(const key of ['base','devices','travel','food','recovery','analysis']){
   await p.evaluate(k=>{Org10.selected=k;render();},key);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),key+' overflow '+width);
   await p.locator('.org10-art img').evaluateAll(async imgs=>{for(const i of imgs){i.loading='eager';await i.decode();if(!i.naturalWidth)throw Error('missing art');}});
