@@ -64,3 +64,5 @@ body.v9 .gf52-logo{border-color:var(--gold)!important;box-shadow:0 0 25px #e5bf6
 .v9-morale-rules{margin-top:15px}
 .v9-morale-rules summary{cursor:pointer}
 .v9-role-warning{display:block;margin-top:7px;color:#ffbd80;font-size:12px;overflow-wrap:anywhere}
+
+.morale-lineup-b{list-style:none;padding:0;margin:0}.morale-lineup-b li{display:flex;justify-content:space-between;gap:.75rem;padding:.4rem 0;border-top:1px solid #ffffff24}.morale-lineup-b li span:first-child{overflow-wrap:anywhere}.morale-lineup-b li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}

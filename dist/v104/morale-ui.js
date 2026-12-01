@@ -48,3 +48,23 @@ Interface9.squad = function(...args) {
   const html = squadBeforeMoraleUI104.apply(this,args);
   return GlobalInterface6.tab==='five' ? html+MoraleUI104.panel() : html;
 };
+
+const draftReportBeforeMoraleB=draftReportUpdate;
+draftReportUpdate=function(m) {
+  const draft=draftReportBeforeMoraleB(m);
+  if (!m?.moraleVersion104) return draft;
+  const ratings=S.active?.schedule?.[S.active.cursor]?.moraleRatings104b;
+  const [ours,theirs]=m.sides.map(s=>ratings?.[s.team]);
+  const gap=ours-theirs;
+  const expectation=Number.isFinite(gap) ? '<p>'+esc(S.teams[m.sides[0].team].name)+' · '+
+    (gap>=4?'фаворит серии':gap<=-4?'аутсайдер серии':'равная серия')+'</p>' : '';
+  const sides=m.sides.map(side=>{
+    const rows=side.heroes.map(p=>'<li><span>'+esc(p.name)+'</span><span>'+Math.round(p.morale)+'/100 · <b>'+
+      draftNumber.format(Morale104.bonus(p.morale))+'</b></span></li>').join('');
+    const effect=avg(side.heroes.map(p=>Morale104.bonus(p.morale)));
+    return '<article class="draft-side"><h3>'+esc(S.teams[side.team].name)+'</h3><p>Средняя поправка к силе · <b>'+
+      draftNumber.format(effect)+'</b></p><ol class="morale-lineup-b">'+rows+'</ol></article>';
+  }).join('');
+  return '<section class="draft-update-report"><header class="draft-header"><h2>Мораль перед картой</h2>'+
+    expectation+'</header><div class="draft-sides">'+sides+'</div></section>'+draft;
+};
