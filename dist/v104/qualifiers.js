@@ -1,0 +1,41 @@
+'use strict';
+// Only these two editions opt in. Other admissions policies remain unchanged.
+const EPT104={
+ seeds:[['Team Spirit',6000],['Team Liquid',5600],['Xtreme Gaming',5200],['BetBoom Team',4800],['PARIVISION',4500],['Team Yandex',4200],['Aurora Gaming',3800],['GamerLegion',3400],['Natus Vincere',3000],['OG',2700],['1w Team',2400],['LGD Gaming',2100],['Team Tidebound',1800],['Xipto Esports',1500],['PlayTime',1200],['Conventus Stellarum',1000]],
+ blast:['Team Spirit','Xtreme Gaming','Team Liquid','BetBoom Team','Team Yandex','PARIVISION','Aurora Gaming','Natus Vincere','GamerLegion','OG','1w Team','LGD Gaming'],
+ key(e){return e?.name==='DreamLeague Season 30'?'dl':e?.name==='BLAST Slam VI'?'blast':null;},
+ ensure(){if(!S.ept104)S.ept104={version:1,points:Object.fromEntries(S.teams.map(t=>[t.id,this.seeds.find(r=>r[0]===t.name)?.[1]||0])),awarded:[]};return S.ept104;},
+ ranking(){const box=this.ensure();return S.teams.map(t=>({team:t.id,points:box.points[t.id]||0})).sort((a,b)=>b.points-a.points||a.team-b.team);},
+ policy(e){const dl=this.key(e)==='dl';return {field:16,format:dl?'dreamGroup':'blast',direct:dl?6:12,quotas:dl?{EU:2,EEU:2,CN:2,SEA:2,NA:1,SA:1}:{CN:1,SEA:1,NA:1,SA:1},version104:1,label:dl?'EPT · DreamLeague S30':'BLAST Slam VI · фиксированные инвайты',note:dl?'6 приглашений по очкам EPT. 10 мест через региональные отборы. Стартовый EPT — игровой баланс, не официальный рейтинг.':'12 согласованных клубов приглашены напрямую. По одному месту разыгрывают Китай, Юго-Восточная Азия, Северная и Южная Америка.'};},
+ invites(rule,rows){const byId=new Map(rows.map(r=>[r.team,r]));const selected=rule.direct===6?this.ranking().slice(0,6):this.blast.map(name=>({team:S.teams.find(t=>t.name===name)?.id}));return selected.map((r,i)=>{if(!byId.has(r.team))throw Error('Не найден клуб инвайта V10.4');return {...byId.get(r.team),ept:rule.direct===6?r.points:undefined,reason:rule.direct===6?'ept104':'fixed104',text:rule.direct===6?'EPT #'+(i+1)+' · '+r.points+' очков':'Прямой инвайт BLAST Slam VI'};});},
+ protected(e){return e.done||e.background51||S.active?.event===e.id||S.events.some(c=>c.qualifierFor===e.id&&QualifierCalendar91.started(c));},
+ install(){if(!S?.v5?.sceneReady)return;this.ensure();for(const e of [...S.events]){
+  if(!this.key(e)||e.qualification?.policy?.version104===1||this.protected(e))continue;
+  const children=S.events.filter(c=>c.qualifierFor===e.id),removed=new Set(children.map(c=>c.id));
+  // Retire old unplayed qualifiers entirely; never reintroduce a GLOBAL path.
+  for(const [key,camp] of Object.entries(S.v4?.camps||{}))if(removed.has(camp.event)){if(camp.status==='active')Camp4.close(camp,'interrupted');delete S.v4.camps[key];}
+  S.events=S.events.filter(c=>!removed.has(c.id));
+  delete e.qualified13;delete e.qualification13;delete e.participationConfirmed5b;
+  const policy=this.policy(e);e.formatKey6=policy.format;
+  e.qualification={qualVersion:1,majorVersion:5,status:'pending',mode:'edition-v104',policy};
+  this.plan(e);
+ }},
+ plan(e){const q=e.qualification;if(q.schedule91)return;
+  // A single saved reservation. Repeated ticks/reloads cannot push the event forward.
+  const main=Math.max(e.day,S.day+35),start=main-14;
+  q.schedule91={version:2,own:false,qualifierDay:start,mainDay:main,qualifierDuration:8,plannedAt:S.day};e.day=main;
+ },
+ points(place){return place===1?3000:place===2?2500:place===3?2000:place===4?1600:place<=6?1100:place<=8?500:100;},
+ award(e){if(this.key(e)!=='dl'||!e.done||!e.placements6)return false;const b=this.ensure();if(b.awarded.includes(e.id))return false;for(const [id,place] of Object.entries(e.placements6))if(S.teams[id])b.points[id]=(b.points[id]||0)+this.points(place);b.awarded.push(e.id);return true;},
+ view(){return '<section class="panel q104"><span class="eyebrow">V10.4 BETA / EPT</span><h2>Рейтинг для DreamLeague S30</h2><p>Первые 6 клубов получают прямые инвайты. При равных очках — стартовый порядок клубов. После объявления список фиксируется.</p><div class="table-wrap"><table><thead><tr><th>Место</th><th>Клуб</th><th>EPT</th></tr></thead><tbody>'+this.ranking().map((r,i)=>'<tr><td>'+(i+1)+(i<6?' · ИНВАЙТ':'')+'</td><td>'+esc(S.teams[r.team].name)+'</td><td>'+r.points+'</td></tr>').join('')+'</tbody></table></div><p>Очки DL S30: 1 — 3000; 2 — 2500; 3 — 2000; 4 — 1600; 5–6 — 1100; 7–8 — 500; 9–16 — 100. Другие турниры пока EPT не начисляют.</p></section>';},
+ valid(x){const b=x.ept104;if(b===undefined)return true;return b?.version===1&&b.points&&typeof b.points==='object'&&!Array.isArray(b.points)&&Object.entries(b.points).every(([id,n])=>/^\d+$/.test(id)&&!!x.teams[id]&&Number.isInteger(n)&&n>=0)&&Array.isArray(b.awarded)&&new Set(b.awarded).size===b.awarded.length&&b.awarded.every(id=>Number.isInteger(id)&&id>=0);}
+};
+const installBefore104=Admissions5.install;Admissions5.install=function(...args){EPT104.install();return installBefore104.apply(this,args);};
+const freshBefore104=fresh;fresh=function(...args){const result=freshBefore104(...args);EPT104.install();save();return result;};
+const migrateBefore104=migrate;migrate=function(...args){EPT104.install();const result=migrateBefore104(...args);EPT104.install();return result;};
+const freezeBefore104=Admissions5.freeze;Admissions5.freeze=function(e,...args){if(e.qualification?.policy?.version104===1)EPT104.plan(e);return freezeBefore104.call(this,e,...args);};
+const finishBefore104=finishEvent6;finishEvent6=function(a,...args){const result=finishBefore104.call(this,a,...args),e=S.events.find(e=>e.id===a.event);if(e&&EPT104.award(e)){save();render();}return result;};
+const validBefore104=validSave;validSave=function(x){return validBefore104(x)&&EPT104.valid(x);};
+const ruleBefore104=UI5.rule;UI5.rule=function(e){if(e.qualification?.policy?.version104!==1)return ruleBefore104.call(this,e);const q=e.qualification,r=q.policy;return '<section class="panel q104"><span class="eyebrow">V10.4 BETA</span><h2>'+esc(r.label)+'</h2><p>'+esc(r.note)+'</p><div class="v5-quotas">'+Object.entries(r.quotas).map(([region,n])=>'<div><strong>'+n+'</strong><span>'+esc(Admissions5.groupName(region))+'</span></div>').join('')+'</div><p>Квалификации начинаются за 14 дней до турнира. Отбор BO3, круговая система; проходят первые K команд. Без Last Chance и общего мирового отбора.</p></section>'+(EPT104.key(e)==='dl'?EPT104.view():'');};
+// A skipped event is completed through another engine entry point.
+const skipBefore104=finalizeSkipped12;finalizeSkipped12=function(a,...args){const result=skipBefore104.call(this,a,...args),e=S.events.find(e=>e.id===a.event);if(e&&EPT104.award(e))save();return result;};

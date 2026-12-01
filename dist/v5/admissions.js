@@ -37,6 +37,7 @@ const Admissions5={
   return MANDATORY_TEAMS5.map(name=>state.teams.find(t=>t.name.toLowerCase()===name.toLowerCase())?.id).filter(Number.isInteger);
  },
  policy(e){
+  if(typeof EPT104!=='undefined'&&EPT104.key(e))return EPT104.policy(e);
   const series=circuitSeries(e),key=series==='BETBOOM DACHA'&&/dubai|дубай/i.test(e.name)?'dachaDubai':
    ({'PGL WALLACHIA':'pgl','BLAST SLAM':'blast','DREAMLEAGUE':'dream','ESL ONE':'esl','THE INTERNATIONAL':'ti','BETBOOM DACHA':'dacha','1WIN SERIES':'oneWin','CLAVISION':'clavision','ASIAN CHAMPIONS LEAGUE':'acl','ELITE LEAGUE':'elite','GAMES OF THE FUTURE':'future','ESPORTS WORLD CUP':'ewc','RIYADH MASTERS':'riyadh'})[series]||(series==='FISSURE'?(/playground/i.test(e.name)?'playground':'universe'):null);
   const format=TOURNAMENTS5[key];if(!format)return null;
@@ -51,6 +52,7 @@ const Admissions5={
   return names.map(name=>state.teams.find(t=>t.name.toLowerCase()===name.toLowerCase())?.id).filter(Number.isInteger);
  },
  selectInvites(rule,rows){
+  if(rule.version104===1)return EPT104.invites(rule,rows);
   const byId=new Map(rows.map(r=>[r.team,r])),fixed=this.priorityIds(rule),core=new Set(this.mandatoryIds());
   if(fixed.length!==(rule.mandatory==='all'?15:6))throw Error('В базе отсутствует клуб обязательного списка.');
   const ordered=[...fixed.map(id=>byId.get(id)),...rows.filter(r=>core.has(r.team)&&!fixed.includes(r.team)),...rows.filter(r=>!core.has(r.team))];
@@ -59,7 +61,7 @@ const Admissions5={
  restoreMandatory(){
   const active=S.events.find(e=>e.id===S.active?.event),parent=active?.qualifierFor;
   for(const e of [...S.events]){
-   if(e.done||e.background51||Qualifiers.isRegional(e)||e.id===active?.id||e.id===parent||!e.qualification||e.qualification.policy?.mandatoryVersion===1)continue;
+   if(e.done||e.background51||Qualifiers.isRegional(e)||e.id===active?.id||e.id===parent||!e.qualification||(e.qualification.policy?.mandatoryVersion===1||e.qualification.policy?.version104===1))continue;
    if(isTI(e)&&(e.festivalInvitation||S.tiRecovery?.day===e.day&&['exact','restart'].includes(S.tiRecovery.mode)))continue;
    const policy=this.policy(e);if(!policy)continue;
    const children=S.events.filter(c=>c.qualifierFor===e.id);
@@ -115,7 +117,7 @@ const Admissions5={
   const rows=this.rows(e),available=rows.filter(r=>r.busy===null&&(!rule.inviteRegion||this.members(rule.inviteRegion,S.teams[r.team])));
   // Reserve the exact published regional quotas before selecting direct invites.
   const residual=group=>rows.filter(r=>r.busy===null&&this.members(group,S.teams[r.team])).length;
-  const invited=rule.mandatory?this.selectInvites(rule,rows):[];
+  const invited=rule.mandatory||rule.version104===1?this.selectInvites(rule,rows):[];
   for(const r of available){
    if(invited.length===rule.direct)break;
    const groupOK=Object.entries(rule.quotas).every(([group,quota])=>['GLOBAL','DIV2'].includes(group)||residual(group)-[...invited,r].filter(v=>this.members(group,S.teams[v.team])).length>=quota);
