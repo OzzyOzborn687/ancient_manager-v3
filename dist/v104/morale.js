@@ -55,6 +55,33 @@ const Morale104 = {
       if (series.length>5) series.shift();
     }
   },
+  observeDay(p) {
+    if (!p.active || p.retired || p.team==null) { delete p.moraleWeek104; return; }
+    let week=p.moraleWeek104;
+    if (!week || week.team!==p.team || week.day<S.day-1) {
+      week=p.moraleWeek104={team:p.team,day:S.day,values:[]};
+    } else if (week.day===S.day) return;
+    const wasLow=week.values.length>=7 && week.values.slice(-7).every(v=>v<=45);
+    week.day=S.day;
+    week.values.push(this.round(p.morale));
+    if (week.values.length>8) week.values.shift();
+    if(p.team===S.club && !wasLow && this.stance(p)==='unsettled')
+      log(p.name+' пока не готов продлевать контракт · семь дней низкой морали.');
+  },
+  stance(p) {
+    const week=p.moraleWeek104;
+    if (!p.active || p.retired || p.team==null || week?.team!==p.team ||
+        week.day<S.day-1 || week.values.length<7) return 'neutral';
+    const recent=week.values.slice(-7);
+    if (p.morale<=45 && recent.every(v=>v<=45)) return 'unsettled';
+    if (p.morale>=85 && recent.every(v=>v>=85)) return 'loyal';
+    return 'neutral';
+  },
+  moveSalary(p,base) {
+    const stance=this.stance(p);
+    if (stance==='neutral') return base;
+    return Math.max(1000,Math.ceil(base*(stance==='loyal'?1.10:.95)/100)*100);
+  },
   snapshot(a) {
     if (a.moraleExpect104 || !a.entrants?.length) return;
     const ranked = a.entrants.map(id => ({id, ovr:this.ovr(id)}))
@@ -131,6 +158,7 @@ const transferBeforeMoraleA = transferEntryV1;
 transferEntryV1 = function(player,from,to,type,...args) {
   const result=transferBeforeMoraleA(player,from,to,type,...args);
   if (from===to) return result;
+  delete player.moraleWeek104;
   if (player.v4FanSupport && player.v4FanSupport.team!==to) Fans4.apply(player,{fans:0,bonus:0});
   if (type==='sign') Morale104.apply(player,3,'Подписание контракта');
   Morale104.startRole(player);
@@ -177,6 +205,8 @@ validSave=function(state){
   return state.players.every(p=>{
     const role=p.moraleRole104, history=p.moraleHistory104;
     const day=value=>Number.isInteger(value)&&value>=0&&value<=state.day;
+    const week=p.moraleWeek104;
+    if (week!==undefined && !(week && state.teams[week.team] && day(week.day) && Array.isArray(week.values) && week.values.length>=1 && week.values.length<=8 && week.values.every(v=>Number.isFinite(v)&&v>=20&&v<=100))) return false;
     return (role===undefined || role && state.teams[role.team] && day(role.day) &&
       Array.isArray(role.series)&&role.series.length<=5&&role.series.every(v=>typeof v==='boolean')) &&
       (history===undefined || Array.isArray(history)&&history.length<=10&&history.every(entry=>
@@ -223,4 +253,15 @@ const strengthBeforeMorale104 = strength;
 strength = function(t=my()) {
   const correction=avg(roster(t).map(p=>Morale104.bonus(p.morale)-.1*(p.morale-75)));
   return strengthBeforeMorale104(t)+correction*patchMultiplierV1(t.id);
+};
+
+const tickBeforeMoraleD=tick;
+tick=function(...args) {
+  const day=S.day;
+  const result=tickBeforeMoraleD(...args);
+  if(S.day!==day) {
+    for(const p of S.players) Morale104.observeDay(p);
+    save();
+  }
+  return result;
 };

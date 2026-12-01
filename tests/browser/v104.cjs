@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
-(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{const p=await browser.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.GAME_URL||'http://127.0.0.1:4182');await p.waitForFunction(()=>ancientStartup.ready);assert((await p.title()).includes('V10.4 B BETA'));
+(async()=>{const browser=await chromium.launch({executablePath:'/usr/bin/chromium',headless:true,args:['--no-sandbox']});try{const p=await browser.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.GAME_URL||'http://127.0.0.1:4182');await p.waitForFunction(()=>ancientStartup.ready);assert((await p.title()).includes('V10.4 D BETA'));
 for(const name of ['DreamLeague Season 30','BLAST Slam VI']){
  await p.evaluate(name=>{fresh();S.calendar21.installedDay=100000;const e=S.events.find(e=>e.name===name);Admissions5.freeze(e);selectedQualifierEvent=e.id;go('qualifiers');},name);
  assert((await p.locator('#app').textContent()).includes(name.startsWith('Dream')?'6 приглашений':'12 согласованных'));

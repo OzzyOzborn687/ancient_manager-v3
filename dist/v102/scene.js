@@ -28,7 +28,11 @@ const Live102={
   return team?Qualifiers.region(team):null;
  },
  foreign(p,id){const region=this.regionOf(p);return !!region&&region!==Qualifiers.region(S.teams[id]);},
- wageOffer(p,id){return Math.max(1000,Math.ceil(p.salary*(this.foreign(p,id)?1.35:1.12)/100)*100);},
+ wageOffer(p,id){
+  const foreign=this.foreign(p,id),base=Math.max(1000,Math.ceil(p.salary*(foreign?1.35:1.12)/100)*100);
+  if(typeof Morale104==='undefined')return base;
+  return Math.max(Morale104.moveSalary(p,base),Math.ceil(p.salary*(foreign?1.35:1.1)/100)*100);
+ },
  relocation(p,id,salary){
   if(!this.foreign(p,id))return '';
   const destination=Qualifiers.region(S.teams[id]);
@@ -42,7 +46,7 @@ const Live102={
   if(!old)return '';
   const squad=roster(S.teams[id]),state=clubState13(S.teams[id]);
   if(old.contract<=30)return 'Контракт подходит к концу';
-  if(old.morale<50)return 'Игрок недоволен положением в клубе';
+  if(typeof Morale104==='undefined'?old.morale<50:Morale104.stance(old)==='unsettled')return 'Игрок недоволен положением в клубе';
   if(this.club(id).strategy==='finance'&&old.salary>avg(squad.map(q=>q.salary))*1.25)return 'Клубу нужно снизить зарплатную нагрузку';
   if(state.lastResults.slice(-4).length===4&&state.lastResults.slice(-4).filter(win=>!win).length>=3)return 'Три поражения за четыре серии';
   if(old.skill+4<=avg(squad.map(q=>q.skill)))return 'Позиция отстаёт от уровня пятёрки';
@@ -50,7 +54,7 @@ const Live102={
  },
  price(p){if(p.team===null)return Math.round(value(p)*.15/1000)*1000;if(p.contract<=0)return 0;const ps=roster(S.teams[p.team]),key=p.active&&ps.slice().sort((a,b)=>b.skill-a.skill).slice(0,2).includes(p);return Math.round(value(p)*(key?1.55:!p.active?.9:1.15)*(p.contract<=90?.68:p.contract<=180?.85:1)/1000)*1000;},
  replacement(p,d=null){if(!p.active||p.team===null)return null;const mean=avg(roster(S.teams[p.team]).map(q=>q.skill));return S.players.filter(q=>q.id!==p.id&&!q.retired&&q.role===p.role&&(!q.active&&q.team===p.team||q.team===null&&q.skill<=mean+5&&!this.playerReason(q,p.team,this.wageOffer(q,p.team)))&&!this.claimed(q.id,d)).sort((a,b)=>Number(b.team===p.team)-Number(a.team===p.team)||b.skill-a.skill||a.id-b.id)[0]||null;},
- playerReason(p,id,salary){const move=this.relocation(p,id,salary);if(move)return move;const ps=roster(S.teams[id]);if(p.skill>avg(ps.map(q=>q.skill))+5)return 'Игрок предпочитает клуб более высокого спортивного уровня';if(salary<p.salary*1.1)return 'Игрок требует более высокую зарплату';return '';},
+ playerReason(p,id,salary){const move=this.relocation(p,id,salary);if(move)return move;const ps=roster(S.teams[id]);if(p.skill>avg(ps.map(q=>q.skill))+5)return 'Игрок предпочитает клуб более высокого спортивного уровня';if(typeof Morale104!=='undefined'&&Morale104.stance(p)==='loyal'&&salary<this.wageOffer(p,id))return 'Игрок доволен своим клубом и просит надбавку за переход';if(salary<p.salary*1.1)return 'Игрок требует более высокую зарплату';return '';},
  sellerReason(p,d){if(p.team===null)return '';if(p.team===S.club)return 'Продажа требует решения пользователя';if(this.busy(p.team))return 'Продавец участвует в турнире';const ps=roster(S.teams[p.team]),key=ps.slice().sort((a,b)=>b.skill-a.skill).slice(0,2).includes(p),wins=clubState13(S.teams[p.team]).lastResults.slice(-3);if(p.active&&p.morale>=60&&p.contract>120&&this.club(p.team).strategy!=='finance'&&!this.club(p.team).listed.includes(p.id))return 'Продавец рассчитывает на игрока основы';if(p.active&&key&&this.club(p.team).strategy==='titles'&&p.morale>=65&&p.contract>90)return 'Претендент на титул сохраняет ключевого игрока';if(p.active&&key&&wins.length===3&&wins.every(Boolean))return 'Продавец сохраняет лидера успешной пятёрки';if(p.active&&!this.replacement(p,d))return 'Продавцу не удалось найти замену';return '';},
  benefit(p,id,fee,salary){const old=roster(S.teams[id]).find(q=>q.role===p.role);if(!old)return -100;const mode=this.club(id).strategy,improvement=this.fit(p,id)-this.fit(old,id),saving=(old.salary-salary)*52/100000;
   return improvement+(mode==='finance'&&p.team!==S.club?saving:0)-(fee+Math.max(0,salary-old.salary)*52)/1000000-.45;
@@ -93,7 +97,7 @@ const Live102={
  expiry(p){
   if(p.retired||p.team===null||p.team===S.club||p.contract>0)return;
   const id=p.team,wasActive=p.active;
-  if(p.morale>=45&&funds13(id)>=p.salary*4+this.reserve(id)){pay13(id,-p.salary*4,'Продление · '+p.name);p.contract=365;p.salary=Math.ceil(p.salary*1.03/100)*100;Morale104.apply(p,5,'Продление контракта');return;}
+  if(p.morale>=45&&Morale104.stance(p)!=='unsettled'&&funds13(id)>=p.salary*4+this.reserve(id)){pay13(id,-p.salary*4,'Продление · '+p.name);p.contract=365;p.salary=Math.ceil(p.salary*1.03/100)*100;Morale104.apply(p,5,'Продление контракта');return;}
   // Never replace a player whose persisted map is still being calculated.
   if(wasActive&&(p.contract>-14||this.mapBusy(id))){this.club(id).review=-1;return;}
   let backup=wasActive?S.players.filter(q=>q.id!==p.id&&q.team===id&&!q.active&&!q.retired&&q.contract>0&&q.role===p.role).sort((a,b)=>b.skill-a.skill||a.id-b.id)[0]:null;
@@ -106,7 +110,7 @@ const Live102={
   this.club(id).review=-1;this.note(p.name+' вышел на рынок после окончания контракта');
  },
  training(id){const c=clubState13(S.teams[id]),ps=roster(S.teams[id]),fatigue=avg(ps.map(p=>p.fatigue)),next=S.events.filter(e=>!e.done&&e.day>S.day&&(e.entrants||e.qualified13||[]).includes(id)).sort((a,b)=>a.day-b.day)[0];c.training=fatigue>35||next&&next.day-S.day<=3&&fatigue>20?'rest':this.club(id).strategy==='growth'&&fatigue<=18?'intensive':'balanced';c.focus=avg(ps.map(p=>playerPool4(p).filter(h=>h.observed).length))<4?'versatility':'mechanics';},
- review(id){if(id===S.club)return;const c=this.club(id),ps=roster(S.teams[id]);if(ps.length!==5)return;c.strategy=this.strategy(id);c.review=S.day;const ordered=ps.slice().sort((a,b)=>this.fit(a,id)-this.fit(b,id)||a.id-b.id);const weakest=ps.find(p=>p.contract<=0)||ordered.find(p=>this.demand(id,p))||ordered[0];c.needs=[weakest.role];const tags=new Set(ps.flatMap(p=>playerPool4(p).filter(h=>h.observed).slice(0,3).flatMap(h=>DRAFT_HEROES[h.hero]?.tags||[])));c.gaps=['initiation','control','save'].filter(k=>!tags.has(k));c.reason=this.labels[c.strategy]+' · приоритет '+ROLES[weakest.role];c.listed=ps.filter(p=>p.morale<55||c.strategy==='finance'&&p.salary>avg(ps.map(q=>q.salary))*1.25).map(p=>p.id);
+ review(id){if(id===S.club)return;const c=this.club(id),ps=roster(S.teams[id]);if(ps.length!==5)return;c.strategy=this.strategy(id);c.review=S.day;const ordered=ps.slice().sort((a,b)=>this.fit(a,id)-this.fit(b,id)||a.id-b.id);const weakest=ps.find(p=>p.contract<=0)||ordered.find(p=>this.demand(id,p))||ordered[0];c.needs=[weakest.role];const tags=new Set(ps.flatMap(p=>playerPool4(p).filter(h=>h.observed).slice(0,3).flatMap(h=>DRAFT_HEROES[h.hero]?.tags||[])));c.gaps=['initiation','control','save'].filter(k=>!tags.has(k));c.reason=this.labels[c.strategy]+' · приоритет '+ROLES[weakest.role];c.listed=ps.filter(p=>(typeof Morale104==='undefined'?p.morale<55:Morale104.stance(p)==='unsettled')||c.strategy==='finance'&&p.salary>avg(ps.map(q=>q.salary))*1.25).map(p=>p.id);
   this.renew(id);this.planEvents(id);
   const reason=this.demand(id,weakest);
   if(!reason){c.needs=[];c.reason='Клуб сохраняет текущую пятёрку';return;}
@@ -115,7 +119,7 @@ const Live102={
   const candidates=S.players.filter(p=>!p.retired&&p.team!==id&&p.role===weakest.role&&!this.claimed(p.id)&&(p.team!==S.club||S.market7?.listings[p.id]==='listed')).map(p=>({p,score:this.benefit(p,id,this.price(p),this.wageOffer(p,id))-(this.foreign(p,id)?4:0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.p.id-b.p.id);
   for(const {p} of candidates)if(this.open(id,p))break;
  },
- renew(id){if(this.busy(id))return;for(const p of S.players.filter(p=>p.team===id&&!p.retired&&p.contract>0&&p.contract<=45))if(p.morale>=45&&funds13(id)>=p.salary*4+this.reserve(id)){pay13(id,-p.salary*4,'Продление · '+p.name);p.contract=365;p.salary=Math.ceil(p.salary*1.03/100)*100;Morale104.apply(p,5,'Продление контракта');}},
+ renew(id){if(this.busy(id))return;for(const p of S.players.filter(p=>p.team===id&&!p.retired&&p.contract>0&&p.contract<=45))if(p.morale>=45&&Morale104.stance(p)!=='unsettled'&&funds13(id)>=p.salary*4+this.reserve(id)){pay13(id,-p.salary*4,'Продление · '+p.name);p.contract=365;p.salary=Math.ceil(p.salary*1.03/100)*100;Morale104.apply(p,5,'Продление контракта');}},
  planEvents(id){const c=this.club(id),fatigue=avg(roster(S.teams[id]).map(p=>p.fatigue)),mode=c.strategy;
   const events=S.events.filter(e=>!e.done&&e.day>=S.day&&(e.entrants||e.qualified13||e.qualification?.invited?.map(r=>r.team)||[]).includes(id)).sort((a,b)=>a.day-b.day).slice(0,6);
   const old=new Map(c.tournaments.map(x=>[x.event,x]));c.tournaments=events.map(e=>{const locked=old.get(e.id);if(locked&&locked.fixed)return locked;const own=(e.entrants||e.qualified13||[]).includes(S.club),mandatory=e.qualification?.invited?.some(r=>r.team===id&&r.reason==='mandatory')||!Qualifiers.isRegional(e)&&Admissions5.policy(e)&&Admissions5.priorityIds(Admissions5.policy(e)).includes(id),safeHalf=(e.entrants||e.qualified13||[]).slice().sort((a,b)=>Jobs101.ovr(b)-Jobs101.ovr(a)).slice(0,Math.ceil((e.entrants||e.qualified13||[]).length/2)).includes(id),prestige=Math.log10(1+(e.pool||0)),expected=(e.pool||0)*.025-this.weekly(id)*(e.duration||7)/7,utility=prestige*(mode==='titles'?2:1)+expected/100000*(mode==='finance'?2:.5)+(mode==='growth'?2:0)-fatigue/15,decline=!own&&!mandatory&&!safeHalf&&utility<0;
