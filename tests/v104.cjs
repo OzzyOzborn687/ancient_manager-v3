@@ -8,7 +8,7 @@ for(const name of ['DreamLeague Season 30','BLAST Slam VI']){
  assert.equal(r('p104.qualification.invited.length'),name.startsWith('Dream')?6:12);
  assert(r('validSave(S)&&S.events.filter(c=>c.v5Qualifier).every(c=>p104.day-c.day===14&&c.entrants.every(id=>!p104.qualification.invited.some(v=>v.team===id)&&Admissions5.members(c.qualifierRegion,S.teams[id])))'));
  r('var oldDay104=p104.day;for(let i=0;i<20;i++){Admissions5.install();QualifierCalendar91.repair();}');assert(r('p104.day===oldDay104'),'no repeated deferrals');
- r(`for(const c of [...S.events].filter(e=>e.v5Qualifier&&!e.done)){const a=Qualifiers.regionalState(c);while(a.cursor<a.schedule.length){const n=a.schedule[a.cursor];recordNode6(a,n,n.id%3?'2:1':'0:2');a.cursor++;}phaseNext6(a);S.day=Math.max(S.day,c.day+c.duration);Qualifiers.finishRegional(a);}Admissions5.complete(p104);`);
+ r(`Qualifiers.backgroundBusy=true;for(const c of [...S.events].filter(e=>e.v5Qualifier&&!e.done)){const a=Qualifiers.regionalState(c);while(a.cursor<a.schedule.length){const n=a.schedule[a.cursor];recordNode6(a,n,n.bo===5?'3:1':n.id%3?'2:1':'0:2');a.cursor++;}phaseNext6(a);S.day=Math.max(S.day,c.day+c.duration);Qualifiers.finishRegional(a);}Qualifiers.backgroundBusy=false;Admissions5.complete(p104);`);
  assert(r('p104.qualification.status==="complete"&&new Set(p104.qualified13).size===16&&validSave(S)'));
  r('S=JSON.parse(JSON.stringify(S));migrate();p104=S.events.find(e=>EPT104.key(e));');assert(r('validSave(S)&&p104.qualified13.length===16'));
  console.log('PASS',name,'regional matches → exactly 16 unique entrants; stable dates; save/reload');
