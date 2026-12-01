@@ -114,7 +114,7 @@ Qualifiers.fastRegionalSeries=function(a,n){
   for(let side=0;side<pair.length;side++){
    const c=clubs[side],win=side===winner;c.maps++;c.wins+=Number(win);c.lastResults.push(win);c.lastResults=c.lastResults.slice(-10);
    amRecordLineup(lineups[side].map(p=>p.id),1);
-   for(const p of lineups[side]){formRecord21(p,win,a.event);p.morale=clamp(p.morale+(win?C.moraleDelta:-C.moraleDelta));}
+   for(const p of lineups[side]){formRecord21(p,win,a.event);}
   }
  }
  n.maps=maps;return score.join(':');
