@@ -20,17 +20,48 @@ const Live102={
   const synergy=old?amSynergy(ps.map(q=>q.id===old.id?p:q)).score-amSynergy(ps).score:0;
   return skill+room*(mode==='growth'?.12:.035)+Math.min(5,pool)*.04+performance+synergy*.025+coverage*.18;
  },
+ // A player's previous competitive region is evidence of experience, not nationality.
+ regionOf(p){
+  if(p.team!==null)return Qualifiers.region(S.teams[p.team]);
+  const last=S.transfersV1?.find(t=>t.player===p.id&&(t.from!=null||t.to!=null));
+  const team=S.teams[last?.to??last?.from];
+  return team?Qualifiers.region(team):null;
+ },
+ foreign(p,id){const region=this.regionOf(p);return !!region&&region!==Qualifiers.region(S.teams[id]);},
+ wageOffer(p,id){return Math.max(1000,Math.ceil(p.salary*(this.foreign(p,id)?1.35:1.12)/100)*100);},
+ relocation(p,id,salary){
+  if(!this.foreign(p,id))return '';
+  const destination=Qualifiers.region(S.teams[id]);
+  const experienced=S.transfersV1?.some(t=>t.player===p.id&&[t.from,t.to].some(k=>k!=null&&Qualifiers.region(S.teams[k])===destination));
+  const level=avg(roster(S.teams[id]).map(q=>q.skill));
+  const previous=p.team===null?p.skill:avg(roster(S.teams[p.team]).map(q=>q.skill));
+  if(salary<p.salary*1.35||(!experienced&&level<previous+3))return 'Для смены региона нужны лучшие условия и спортивная перспектива';
+  return '';
+ },
+ demand(id,old){
+  if(!old)return '';
+  const squad=roster(S.teams[id]),state=clubState13(S.teams[id]);
+  if(old.contract<=30)return 'Контракт подходит к концу';
+  if(old.morale<50)return 'Игрок недоволен положением в клубе';
+  if(this.club(id).strategy==='finance'&&old.salary>avg(squad.map(q=>q.salary))*1.25)return 'Клубу нужно снизить зарплатную нагрузку';
+  if(state.lastResults.slice(-4).length===4&&state.lastResults.slice(-4).filter(win=>!win).length>=3)return 'Три поражения за четыре серии';
+  if(old.skill+4<=avg(squad.map(q=>q.skill)))return 'Позиция отстаёт от уровня пятёрки';
+  return '';
+ },
  price(p){if(p.team===null)return Math.round(value(p)*.15/1000)*1000;if(p.contract<=0)return 0;const ps=roster(S.teams[p.team]),key=p.active&&ps.slice().sort((a,b)=>b.skill-a.skill).slice(0,2).includes(p);return Math.round(value(p)*(key?1.55:!p.active?.9:1.15)*(p.contract<=90?.68:p.contract<=180?.85:1)/1000)*1000;},
- replacement(p,d=null){if(!p.active||p.team===null)return null;const mean=avg(roster(S.teams[p.team]).map(q=>q.skill));return S.players.filter(q=>q.id!==p.id&&!q.retired&&q.role===p.role&&(!q.active&&q.team===p.team||q.team===null&&q.skill<=mean+5)&&!this.claimed(q.id,d)).sort((a,b)=>Number(b.team===p.team)-Number(a.team===p.team)||b.skill-a.skill||a.id-b.id)[0]||null;},
- playerReason(p,id,salary){const ps=roster(S.teams[id]);if(p.skill>avg(ps.map(q=>q.skill))+5)return 'Игрок предпочитает клуб более высокого спортивного уровня';if(salary<p.salary*1.1)return 'Игрок требует более высокую зарплату';return '';},
- sellerReason(p,d){if(p.team===null)return '';if(p.team===S.club)return 'Продажа требует решения пользователя';if(this.busy(p.team))return 'Продавец участвует в турнире';const ps=roster(S.teams[p.team]),key=ps.slice().sort((a,b)=>b.skill-a.skill).slice(0,2).includes(p),wins=clubState13(S.teams[p.team]).lastResults.slice(-3);if(p.active&&key&&this.club(p.team).strategy==='titles'&&p.morale>=65&&p.contract>90)return 'Претендент на титул сохраняет ключевого игрока';if(p.active&&key&&wins.length===3&&wins.every(Boolean))return 'Продавец сохраняет лидера успешной пятёрки';if(p.active&&!this.replacement(p,d))return 'Продавцу не удалось найти замену';return '';},
+ replacement(p,d=null){if(!p.active||p.team===null)return null;const mean=avg(roster(S.teams[p.team]).map(q=>q.skill));return S.players.filter(q=>q.id!==p.id&&!q.retired&&q.role===p.role&&(!q.active&&q.team===p.team||q.team===null&&q.skill<=mean+5&&!this.playerReason(q,p.team,this.wageOffer(q,p.team)))&&!this.claimed(q.id,d)).sort((a,b)=>Number(b.team===p.team)-Number(a.team===p.team)||b.skill-a.skill||a.id-b.id)[0]||null;},
+ playerReason(p,id,salary){const move=this.relocation(p,id,salary);if(move)return move;const ps=roster(S.teams[id]);if(p.skill>avg(ps.map(q=>q.skill))+5)return 'Игрок предпочитает клуб более высокого спортивного уровня';if(salary<p.salary*1.1)return 'Игрок требует более высокую зарплату';return '';},
+ sellerReason(p,d){if(p.team===null)return '';if(p.team===S.club)return 'Продажа требует решения пользователя';if(this.busy(p.team))return 'Продавец участвует в турнире';const ps=roster(S.teams[p.team]),key=ps.slice().sort((a,b)=>b.skill-a.skill).slice(0,2).includes(p),wins=clubState13(S.teams[p.team]).lastResults.slice(-3);if(p.active&&p.morale>=60&&p.contract>120&&this.club(p.team).strategy!=='finance'&&!this.club(p.team).listed.includes(p.id))return 'Продавец рассчитывает на игрока основы';if(p.active&&key&&this.club(p.team).strategy==='titles'&&p.morale>=65&&p.contract>90)return 'Претендент на титул сохраняет ключевого игрока';if(p.active&&key&&wins.length===3&&wins.every(Boolean))return 'Продавец сохраняет лидера успешной пятёрки';if(p.active&&!this.replacement(p,d))return 'Продавцу не удалось найти замену';return '';},
  benefit(p,id,fee,salary){const old=roster(S.teams[id]).find(q=>q.role===p.role);if(!old)return -100;const mode=this.club(id).strategy,improvement=this.fit(p,id)-this.fit(old,id),saving=(old.salary-salary)*52/100000;
   return improvement+(mode==='finance'&&p.team!==S.club?saving:0)-(fee+Math.max(0,salary-old.salary)*52)/1000000-.45;
  },
  news(d,kind,text){const p=S.players[d.player];Vale8.add('live102:'+d.id+':'+kind,kind,p.name+' — '+text,{player:p.name,photo:photo20(p)||null,from:d.source,to:d.buyer,fee:['close','confirmed'].includes(kind)?d.fee:null,body:d.reason});},
  close(d,stage,reason){d.stage=stage;d.reason=reason;d.closed=S.day;this.note(S.teams[d.buyer].name+': '+reason);if(['rejected','expired','cancelled'].includes(stage))this.news(d,'failed','ПЕРЕХОД НЕ СОСТОЯЛСЯ');},
- open(id,p){if(this.store().deals.some(d=>d.buyer===id&&d.player===p.id&&!this.active(d)&&S.day-(d.closed??d.created)<21))return null;if(id===S.club||this.busy(id)||this.claimed(p.id)||this.store().deals.some(d=>this.active(d)&&d.buyer===id))return null;const c=this.club(id);if(S.day-c.lastMove<30)return null;
-  const fee=this.price(p),salary=Math.max(1000,Math.ceil(p.salary*1.12/100)*100);if(this.available(id)<fee+salary*4+this.severance(id,roster(S.teams[id]).find(q=>q.role===p.role))||this.playerReason(p,id,salary)||this.benefit(p,id,fee,salary)<=0)return null;
+ open(id,p){if(this.store().deals.some(d=>d.buyer===id&&d.player===p.id&&!this.active(d)&&S.day-(d.closed??d.created)<21))return null;if(id===S.club||this.busy(id)||this.claimed(p.id)||this.store().deals.some(d=>this.active(d)&&d.buyer===id))return null;const c=this.club(id);const incumbent=roster(S.teams[id]).find(q=>q.role===p.role);
+  if(!this.demand(id,incumbent)||S.day-c.lastMove<90)return null;
+  if((S.market7?.incoming||[]).some(d=>d.buyer===id&&['offered','player_pending'].includes(d.stage)))return null;
+  if(p.skill<incumbent.skill+(this.foreign(p,id)?4:2)&&!(c.strategy==='finance'&&p.skill>=incumbent.skill-1&&this.wageOffer(p,id)<incumbent.salary*.75))return null;
+  const fee=this.price(p),salary=this.wageOffer(p,id);if(this.available(id)<fee+salary*4+this.severance(id,roster(S.teams[id]).find(q=>q.role===p.role))||this.playerReason(p,id,salary)||this.benefit(p,id,fee,salary)<=0)return null;
   if(p.team===S.club){if(fee<=0||S.market7?.listings[p.id]!=='listed')return null;const m=Market7.ensure();if(m.incoming.some(d=>d.player===p.id&&(['offered','player_pending'].includes(d.stage)||S.day-(d.closed??d.created)<21)))return null;const d={id:++m.serial,player:p.id,buyer:id,source:S.club,created:S.day,expires:S.day+7,due:null,stage:'offered',fee,salary,days:365,role:'starter',message:'',history:[]};Market7.note(d,'Клуб планирует усиление позиции '+ROLES[p.role]+': '+cash(fee)+', зарплата '+cash(salary)+'/нед.');m.incoming.push(d);return d;}
   if(this.sellerReason(p)||p.team!==null&&(S.day-this.club(p.team).lastMove<30||this.store().deals.some(d=>this.active(d)&&(d.source===p.team||d.buyer===p.team))))return null;const old=roster(S.teams[id]).find(q=>q.role===p.role),d={id:this.store().next++,buyer:id,source:p.team,player:p.id,out:old.id,role:p.role,fee:Math.round(fee*.9/1000)*1000,cap:fee,salary,severance:this.severance(id,old),created:S.day,due:S.day+1+(id+p.id)%3,expires:S.day+18,stage:'inquiry',replacement:null,rationale:c.reason+' · OVR позиции '+old.skill.toFixed(1)+' → '+p.skill.toFixed(1),reason:c.reason};
   this.store().deals.push(d);this.news(d,'interest','КЛУБ ПРОЯВЛЯЕТ ИНТЕРЕС');this.note(S.teams[id].name+' ищет усиление: '+p.name);return d;
@@ -41,10 +72,10 @@ const Live102={
   const old=S.players[d.out],rep=p.active&&d.source!==null?S.players[d.replacement]:null;
   if(p.active&&d.source!==null&&(!rep||rep.retired||rep.role!==p.role||rep.active&&rep.team!==null||rep.team!==null&&rep.team!==d.source||this.claimed(rep.id,d))){this.close(d,'cancelled','Замена продавца больше недоступна');return false;}
   const repFee=rep?.team===null?this.price(rep):0;
-  if(rep&&funds13(d.source)+d.fee-repFee<this.reserve(d.source)+(rep.team===null?rep.salary*1.12*4:0)||rep&&this.playerReason(rep,d.source,rep.salary*1.12)){this.close(d,'rejected','Продавцу не хватает средств или согласия замены');return false;}
+  if(rep&&funds13(d.source)+d.fee-repFee<this.reserve(d.source)+(rep.team===null?this.wageOffer(rep,d.source)*4:0)||rep&&rep.team===null&&this.playerReason(rep,d.source,this.wageOffer(rep,d.source))){this.close(d,'rejected','Продавцу не хватает средств или согласия замены');return false;}
   // All checks precede the atomic ownership and financial changes.
   pay13(d.buyer,-d.fee,'Трансфер · '+p.name);if(d.source!==null)pay13(d.source,d.fee,'Продажа · '+p.name);
-  if(rep){if(rep.team===null){pay13(d.source,-repFee,'Подписание замены · '+rep.name);rep.team=d.source;rep.contract=365;rep.salary=Math.ceil(rep.salary*1.12/100)*100;transferEntryV1(rep,null,d.source,'sign',repFee);}rep.active=true;clubState13(S.teams[d.source]).chem=clamp(clubState13(S.teams[d.source]).chem-8);}
+  if(rep){if(rep.team===null){pay13(d.source,-repFee,'Подписание замены · '+rep.name);rep.salary=this.wageOffer(rep,d.source);rep.team=d.source;rep.contract=365;transferEntryV1(rep,null,d.source,'sign',repFee);}rep.active=true;clubState13(S.teams[d.source]).chem=clamp(clubState13(S.teams[d.source]).chem-8);}
   if(this.club(d.buyer).strategy==='finance'||S.players.filter(q=>q.team===d.buyer&&!q.active&&!q.retired).length>=3){if(old.contract>0)pay13(d.buyer,-old.salary*4,'Расторжение контракта · '+old.name);releasePlayerV1(old);}else old.active=false;
   const from=p.team;p.team=d.buyer;p.active=true;p.contract=365;p.salary=d.salary;p.promise13='starter';p.paid=d.fee;
   clubState13(S.teams[d.buyer]).chem=clamp(clubState13(S.teams[d.buyer]).chem-8);transferEntryV1(p,from,d.buyer,'sign',d.fee);
@@ -67,7 +98,7 @@ const Live102={
   if(wasActive&&(p.contract>-14||this.mapBusy(id))){this.club(id).review=-1;return;}
   let backup=wasActive?S.players.filter(q=>q.id!==p.id&&q.team===id&&!q.active&&!q.retired&&q.contract>0&&q.role===p.role).sort((a,b)=>b.skill-a.skill||a.id-b.id)[0]:null;
   if(wasActive&&!backup){
-   const available=S.players.filter(q=>q.team===null&&!q.retired&&q.role===p.role&&!this.claimed(q.id)).map(q=>({p:q,fee:this.price(q),salary:Math.max(1000,Math.ceil(q.salary*1.12/100)*100)})).filter(q=>!this.playerReason(q.p,id,q.salary)&&this.available(id)>=q.fee+q.salary*4).sort((a,b)=>a.fee+a.salary*4-b.fee-b.salary*4||b.p.skill-a.p.skill||a.p.id-b.p.id);
+   const available=S.players.filter(q=>q.team===null&&!q.retired&&q.role===p.role&&!this.claimed(q.id)).map(q=>({p:q,fee:this.price(q),salary:this.wageOffer(q,id)})).filter(q=>!this.playerReason(q.p,id,q.salary)&&this.available(id)>=q.fee+q.salary*4).sort((a,b)=>a.fee+a.salary*4-b.fee-b.salary*4||b.p.skill-a.p.skill||a.p.id-b.p.id);
    const q=available[0];if(q){backup=q.p;pay13(id,-q.fee,'Замена после окончания контракта · '+backup.name);backup.team=id;backup.active=false;backup.contract=365;backup.salary=q.salary;transferEntryV1(backup,null,id,'sign',q.fee);}
    else{backup=academy(null,p.role);backup.team=id;backup.active=false;backup.contract=365;transferEntryV1(backup,null,id,'sign',0);this.note(S.teams[id].name+': позицию временно закрывает новичок академии '+backup.name);}
   }
@@ -75,9 +106,13 @@ const Live102={
   this.club(id).review=-1;this.note(p.name+' вышел на рынок после окончания контракта');
  },
  training(id){const c=clubState13(S.teams[id]),ps=roster(S.teams[id]),fatigue=avg(ps.map(p=>p.fatigue)),next=S.events.filter(e=>!e.done&&e.day>S.day&&(e.entrants||e.qualified13||[]).includes(id)).sort((a,b)=>a.day-b.day)[0];c.training=fatigue>35||next&&next.day-S.day<=3&&fatigue>20?'rest':this.club(id).strategy==='growth'&&fatigue<=18?'intensive':'balanced';c.focus=avg(ps.map(p=>playerPool4(p).filter(h=>h.observed).length))<4?'versatility':'mechanics';},
- review(id){if(id===S.club)return;const c=this.club(id),ps=roster(S.teams[id]);if(ps.length!==5)return;c.strategy=this.strategy(id);c.review=S.day;const weakest=ps.find(p=>p.contract<=0)||ps.slice().sort((a,b)=>this.fit(a,id)-this.fit(b,id)||a.id-b.id)[0];c.needs=[weakest.role];const tags=new Set(ps.flatMap(p=>playerPool4(p).filter(h=>h.observed).slice(0,3).flatMap(h=>DRAFT_HEROES[h.hero]?.tags||[])));c.gaps=['initiation','control','save'].filter(k=>!tags.has(k));c.reason=this.labels[c.strategy]+' · приоритет '+ROLES[weakest.role];c.listed=ps.filter(p=>p.morale<55||c.strategy==='finance'&&p.salary>avg(ps.map(q=>q.salary))*1.25).map(p=>p.id);
-  this.renew(id);this.planEvents(id);if(this.busy(id)||S.day-c.lastMove<30||this.store().deals.filter(d=>d.created===S.day).length+(S.market7?.incoming||[]).filter(d=>d.created===S.day).length>=2)return;
-  const candidates=S.players.filter(p=>!p.retired&&p.team!==id&&p.role===weakest.role&&!this.claimed(p.id)&&(p.team!==S.club||S.market7?.listings[p.id]==='listed')).map(p=>({p,score:this.benefit(p,id,this.price(p),Math.ceil(p.salary*1.12/100)*100)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.p.id-b.p.id);
+ review(id){if(id===S.club)return;const c=this.club(id),ps=roster(S.teams[id]);if(ps.length!==5)return;c.strategy=this.strategy(id);c.review=S.day;const ordered=ps.slice().sort((a,b)=>this.fit(a,id)-this.fit(b,id)||a.id-b.id);const weakest=ps.find(p=>p.contract<=0)||ordered.find(p=>this.demand(id,p))||ordered[0];c.needs=[weakest.role];const tags=new Set(ps.flatMap(p=>playerPool4(p).filter(h=>h.observed).slice(0,3).flatMap(h=>DRAFT_HEROES[h.hero]?.tags||[])));c.gaps=['initiation','control','save'].filter(k=>!tags.has(k));c.reason=this.labels[c.strategy]+' · приоритет '+ROLES[weakest.role];c.listed=ps.filter(p=>p.morale<55||c.strategy==='finance'&&p.salary>avg(ps.map(q=>q.salary))*1.25).map(p=>p.id);
+  this.renew(id);this.planEvents(id);
+  const reason=this.demand(id,weakest);
+  if(!reason){c.needs=[];c.reason='Клуб сохраняет текущую пятёрку';return;}
+  c.reason=reason+' · '+ROLES[weakest.role];
+  if(this.busy(id)||S.day-c.lastMove<90||this.store().deals.filter(d=>d.created===S.day).length+(S.market7?.incoming||[]).filter(d=>d.created===S.day).length>=2)return;
+  const candidates=S.players.filter(p=>!p.retired&&p.team!==id&&p.role===weakest.role&&!this.claimed(p.id)&&(p.team!==S.club||S.market7?.listings[p.id]==='listed')).map(p=>({p,score:this.benefit(p,id,this.price(p),this.wageOffer(p,id))-(this.foreign(p,id)?4:0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.p.id-b.p.id);
   for(const {p} of candidates)if(this.open(id,p))break;
  },
  renew(id){if(this.busy(id))return;for(const p of S.players.filter(p=>p.team===id&&!p.retired&&p.contract>0&&p.contract<=45))if(p.morale>=45&&funds13(id)>=p.salary*4+this.reserve(id)){pay13(id,-p.salary*4,'Продление · '+p.name);p.contract=365;p.salary=Math.ceil(p.salary*1.03/100)*100;}},
