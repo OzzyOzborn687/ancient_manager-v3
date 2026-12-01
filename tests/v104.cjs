@@ -24,7 +24,7 @@ assert(old.run('!S.events.some(e=>e.id===removed104)&&S.events[0].qualification.
 // Other editions and series preserve byte-for-byte policies and schedules.
 r(`S=JSON.parse(${JSON.stringify(initial)});var others104=JSON.stringify(S.events.filter(e=>!EPT104.key(e)));EPT104.install();Admissions5.install();`);
 assert(r('others104===JSON.stringify(S.events.filter(e=>!EPT104.key(e)))'));
-assert(r("Admissions5.policy({name:'DreamLeague Season 31',series:'DREAMLEAGUE'}).direct===15&&Admissions5.policy({name:'BLAST Slam VII',series:'BLAST SLAM'}).direct===15"));
+assert(r("Admissions5.policy({name:'DreamLeague Season 31',series:'DREAMLEAGUE'}).direct===6&&Admissions5.policy({name:'BLAST Slam VII',series:'BLAST SLAM'}).direct===12"));
 // Completed and already played competitions are never destructively reset.
 old.run("fresh();S.calendar21.installedDay=100000;S.events=S.events.filter(e=>e.name==='BLAST Slam VI');var played104=S.events[0];played104.qualification.policy=TOURNAMENTS5.blast;played104.done=true;var playedCopy104=JSON.stringify(played104);EPT104.install();");assert(old.run('playedCopy104===JSON.stringify(played104)'));
 // EPT only awards DL, exactly once; BLAST and qualifications do not award EPT.

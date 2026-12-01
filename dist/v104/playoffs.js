@@ -1,7 +1,7 @@
 'use strict';
-for(let n=2;n<=8;n++)for(const q of [1,2])FORMAT6['qualifier104n'+n+'q'+q]={n,kind:'de',label:'Double Elimination · '+n+' команд · '+q+' '+(q===1?'слот · BO3, гранд-финал BO5':'слота · BO3, без гранд-финала'),note:'Посев DL — EPT, затем региональный рейтинг; BLAST — региональный рейтинг. Лучшие посевы получают пропуск первого раунда.'};
+for(let n=2;n<=16;n++)for(const q of [1,2])FORMAT6['qualifier104n'+n+'q'+q]={n,kind:'de',label:'Double Elimination · '+n+' команд · '+q+' '+(q===1?'слот · BO3, гранд-финал BO5':'слота · BO3, без гранд-финала'),note:'Посев DL — EPT, затем региональный рейтинг; BLAST — региональный рейтинг. Лучшие посевы получают пропуск первого раунда.'};
 const Playoffs104={
- eligible(e){const p=S.events.find(p=>p.id===e?.qualifierFor);return e?.v5Qualifier&&EPT104.key(p)&&e.entrants.length>=2&&e.entrants.length<=8&&[1,2].includes(e.quota);},
+ eligible(e){const p=S.events.find(p=>p.id===e?.qualifierFor);return e?.v5Qualifier&&EPT104.key(p)&&e.entrants.length>=2&&e.entrants.length<=16&&[1,2].includes(e.quota);},
  build(e,a){
   const p=S.events.find(p=>p.id===e.qualifierFor),rows=p.qualification.rows,points=EPT104.ensure().points;
   const rank=id=>rows.find(r=>r.team===id)?.rank??999;
@@ -16,13 +16,25 @@ const Playoffs104={
    const u=[game('Верхняя сетка · полуфинал',seeds[0],seeds[3]),game('Верхняя сетка · полуфинал',seeds[1],seeds[2])];
    const l=game('Нижняя сетка · раунд 1',u[0].l,u[1].l,{outPlace:4});
    upper=game('Финал верхней сетки',u[0].w,u[1].w);lower=game('Финал нижней сетки',l.w,upper.l,{outPlace:3});
-  }else{
+  }else if(seeds.length<=8){
    const u=[[0,7],[3,4],[1,6],[2,5]].map(pair=>game('Верхняя сетка · четвертьфинал',seeds[pair[0]],seeds[pair[1]]));
    const l=[game('Нижняя сетка · раунд 1',u[0].l,u[1].l,{outPlace:7}),game('Нижняя сетка · раунд 1',u[2].l,u[3].l,{outPlace:7})];
    const u2=[game('Верхняя сетка · полуфинал',u[0].w,u[1].w),game('Верхняя сетка · полуфинал',u[2].w,u[3].w)];
    const l2=[game('Нижняя сетка · раунд 2',l[0].w,u2[1].l,{outPlace:5}),game('Нижняя сетка · раунд 2',l[1].w,u2[0].l,{outPlace:5})];
    upper=game('Финал верхней сетки',u2[0].w,u2[1].w);
    const ls=game('Полуфинал нижней сетки',l2[0].w,l2[1].w,{outPlace:4});lower=game('Финал нижней сетки',ls.w,upper.l,{outPlace:3});
+  }else{
+   const order=[0,7,3,4,1,6,2,5];
+   let winners=order.map(i=>game('Верхняя сетка · 1/8 финала',seeds[i],seeds[15-i]));
+   const pairRound=(refs,label,place)=>refs.flatMap((ref,i)=>i%2?[]:[game(label,ref,refs[i+1],place?{outPlace:place}:{})]);
+   let survivors=pairRound(winners.map(m=>m.l),'Нижняя сетка · раунд 1',13).map(m=>m.w);
+   for(const size of [4,2]){
+    winners=pairRound(winners.map(m=>m.w),size===4?'Верхняя сетка · четвертьфинал':'Верхняя сетка · полуфинал');
+    const crossed=survivors.map((ref,i)=>game('Нижняя сетка',ref,winners[i^1].l,{outPlace:size===4?9:5}).w);
+    survivors=pairRound(crossed,'Нижняя сетка',size===4?7:4).map(m=>m.w);
+   }
+   upper=game('Финал верхней сетки',winners[0].w,winners[1].w);
+   lower=game('Финал нижней сетки',survivors[0],upper.l,{outPlace:3});
   }
   a.qualifyRefs104=[upper.w,lower.w];
   if(e.quota===1){const id=node6(a,'Гранд-финал',[upper.w,lower.w],5,{outPlace:2,championship:true});a.qualifyRefs104=[ref6(id)];}
@@ -37,5 +49,5 @@ const phaseBeforePlayoff104=phaseNext6;phaseNext6=function(a){if(S.events.find(e
 const finishBeforePlayoff104=Qualifiers.finishRegional;Qualifiers.finishRegional=function(a,...args){Playoffs104.settle(a);return finishBeforePlayoff104.call(this,a,...args);};
 const installBeforePlayoff104=Admissions5.install;Admissions5.install=function(...args){const result=installBeforePlayoff104.apply(this,args);Playoffs104.upgrade();return result;};
 const migrateBeforePlayoff104=migrate;migrate=function(...args){const result=migrateBeforePlayoff104(...args);Playoffs104.upgrade();return result;};
-const childValidBeforePlayoff104=Admissions5.validChild;Admissions5.validChild=function(e,state){if(e.playoff104){const p=state.events.find(p=>p.id===e.qualifierFor),a=state.active?.event===e.id?state.active:e.regionalState;if(!EPT104.key(p)||![1,2].includes(e.quota)||e.entrants.length<2||e.entrants.length>8||!Array.isArray(e.seedOrder104)||e.seedOrder104.length!==e.entrants.length||new Set(e.seedOrder104).size!==e.entrants.length||e.seedOrder104.some(id=>!e.entrants.includes(id))||a&&(!Array.isArray(a.qualifyRefs104)||a.qualifyRefs104.length!==e.quota))return false;}return childValidBeforePlayoff104.call(this,e,state);};
+const childValidBeforePlayoff104=Admissions5.validChild;Admissions5.validChild=function(e,state){if(e.playoff104){const p=state.events.find(p=>p.id===e.qualifierFor),a=state.active?.event===e.id?state.active:e.regionalState;if(!EPT104.key(p)||![1,2].includes(e.quota)||e.entrants.length<2||e.entrants.length>16||!Array.isArray(e.seedOrder104)||e.seedOrder104.length!==e.entrants.length||new Set(e.seedOrder104).size!==e.entrants.length||e.seedOrder104.some(id=>!e.entrants.includes(id))||a&&(!Array.isArray(a.qualifyRefs104)||a.qualifyRefs104.length!==e.quota))return false;}return childValidBeforePlayoff104.call(this,e,state);};
 const bracketBeforePlayoff104=bracketView;bracketView=function(...args){const e=S.events.find(e=>e.id===selectedBracket);if(!e?.playoff104||e.done||S.active?.event===e.id)return bracketBeforePlayoff104.apply(this,args);const a=e.regionalState;if(!a)return bracketBeforePlayoff104.apply(this,args);return head('V10.4 BETA / КВАЛИФИКАЦИЯ',e.name,FORMAT6[e.formatKey6].label)+'<section class="panel"><p>'+FORMAT6[e.formatKey6].note+'</p><p>'+date(e.day)+' · '+e.quota+' '+(e.quota===1?'инвайт':'инвайта')+'</p></section><div class="cards">'+a.schedule.map(n=>'<section class="panel"><span class="tag dim">'+esc(n.label)+' · BO'+n.bo+'</span><h3>'+n.pair.map(v=>{const id=resolve6(a,v);return id==null?esc((v.out==='l'?'Проигравший':'Победитель')+' серии '+(v.id+1)):esc(S.teams[id].name);}).join(' — ')+'</h3><strong>'+esc(n.score||'Ожидание серии')+'</strong></section>').join('')+'</div>';};
