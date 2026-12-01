@@ -93,7 +93,7 @@ const Live102={
  expiry(p){
   if(p.retired||p.team===null||p.team===S.club||p.contract>0)return;
   const id=p.team,wasActive=p.active;
-  if(p.morale>=45&&funds13(id)>=p.salary*4+this.reserve(id)){pay13(id,-p.salary*4,'Продление · '+p.name);p.contract=365;p.salary=Math.ceil(p.salary*1.03/100)*100;return;}
+  if(p.morale>=45&&funds13(id)>=p.salary*4+this.reserve(id)){pay13(id,-p.salary*4,'Продление · '+p.name);p.contract=365;p.salary=Math.ceil(p.salary*1.03/100)*100;Morale104.apply(p,5,'Продление контракта');return;}
   // Never replace a player whose persisted map is still being calculated.
   if(wasActive&&(p.contract>-14||this.mapBusy(id))){this.club(id).review=-1;return;}
   let backup=wasActive?S.players.filter(q=>q.id!==p.id&&q.team===id&&!q.active&&!q.retired&&q.contract>0&&q.role===p.role).sort((a,b)=>b.skill-a.skill||a.id-b.id)[0]:null;
@@ -115,7 +115,7 @@ const Live102={
   const candidates=S.players.filter(p=>!p.retired&&p.team!==id&&p.role===weakest.role&&!this.claimed(p.id)&&(p.team!==S.club||S.market7?.listings[p.id]==='listed')).map(p=>({p,score:this.benefit(p,id,this.price(p),this.wageOffer(p,id))-(this.foreign(p,id)?4:0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.p.id-b.p.id);
   for(const {p} of candidates)if(this.open(id,p))break;
  },
- renew(id){if(this.busy(id))return;for(const p of S.players.filter(p=>p.team===id&&!p.retired&&p.contract>0&&p.contract<=45))if(p.morale>=45&&funds13(id)>=p.salary*4+this.reserve(id)){pay13(id,-p.salary*4,'Продление · '+p.name);p.contract=365;p.salary=Math.ceil(p.salary*1.03/100)*100;}},
+ renew(id){if(this.busy(id))return;for(const p of S.players.filter(p=>p.team===id&&!p.retired&&p.contract>0&&p.contract<=45))if(p.morale>=45&&funds13(id)>=p.salary*4+this.reserve(id)){pay13(id,-p.salary*4,'Продление · '+p.name);p.contract=365;p.salary=Math.ceil(p.salary*1.03/100)*100;Morale104.apply(p,5,'Продление контракта');}},
  planEvents(id){const c=this.club(id),fatigue=avg(roster(S.teams[id]).map(p=>p.fatigue)),mode=c.strategy;
   const events=S.events.filter(e=>!e.done&&e.day>=S.day&&(e.entrants||e.qualified13||e.qualification?.invited?.map(r=>r.team)||[]).includes(id)).sort((a,b)=>a.day-b.day).slice(0,6);
   const old=new Map(c.tournaments.map(x=>[x.event,x]));c.tournaments=events.map(e=>{const locked=old.get(e.id);if(locked&&locked.fixed)return locked;const own=(e.entrants||e.qualified13||[]).includes(S.club),mandatory=e.qualification?.invited?.some(r=>r.team===id&&r.reason==='mandatory')||!Qualifiers.isRegional(e)&&Admissions5.policy(e)&&Admissions5.priorityIds(Admissions5.policy(e)).includes(id),safeHalf=(e.entrants||e.qualified13||[]).slice().sort((a,b)=>Jobs101.ovr(b)-Jobs101.ovr(a)).slice(0,Math.ceil((e.entrants||e.qualified13||[]).length/2)).includes(id),prestige=Math.log10(1+(e.pool||0)),expected=(e.pool||0)*.025-this.weekly(id)*(e.duration||7)/7,utility=prestige*(mode==='titles'?2:1)+expected/100000*(mode==='finance'?2:.5)+(mode==='growth'?2:0)-fatigue/15,decline=!own&&!mandatory&&!safeHalf&&utility<0;

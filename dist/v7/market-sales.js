@@ -28,7 +28,7 @@ Market7.saleTick=function(){const m=this.ensure();let changed=false;
   const buyer=S.teams[d.buyer],old=roster(buyer).find(q=>q.role===p.role),replacement=p.active?this.saleReplacement(p):null;
   pay13(d.buyer,-d.fee,'Трансфер: '+p.name);pay13(d.source,d.fee,'Продажа игрока: '+p.name);releasePlayerV1(p,{fee:d.fee});
   if(replacement)replacement.active=true;old.active=false;
-  p.team=d.buyer;p.active=true;p.contract=d.days;p.salary=d.salary;p.paid=d.fee;p.promise13='starter';p.morale=clamp(p.morale+3);
+  p.team=d.buyer;p.active=true;p.contract=d.days;p.salary=d.salary;p.paid=d.fee;p.promise13='starter';if(typeof Morale104==='undefined')p.morale=clamp(p.morale+3);
   transferEntryV1(p,d.source,d.buyer,'sign',d.fee);buyer.career13.chem=clamp(buyer.career13.chem-8);if(replacement)S.chem=clamp(S.chem-8);
   d.stage='sold';d.due=null;d.closed=S.day;this.note(d,'Игрок принял контракт. Продажа завершена за '+cash(d.fee)+'.');log(p.name+' перешёл в '+buyer.name+' за '+cash(d.fee)+'.');changed=true;
  }

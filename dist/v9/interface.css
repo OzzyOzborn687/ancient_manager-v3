@@ -43,4 +43,24 @@ img{max-width:100%}.mb-report{min-width:0}.mb-picker{display:flex;align-items:ce
 body.v9 :is(.t52-card,.ta-card,.el52-card,.gf52-card,.rd-card){font-family:MD,sans-serif!important}
 body.v9 .gf52-logo{border-color:var(--gold)!important;box-shadow:0 0 25px #e5bf6926!important}body.v9 .gf52-team h2{color:var(--gold)!important}
 
-.v9-morale b{white-space:nowrap}.v9-morale span{display:block;color:#ffbd80;font-size:11px;margin-top:3px}.v9-home-foot .v9-metrics{flex-wrap:wrap}
+.v9-morale b{white-space:nowrap}
+.v9-morale span{display:block;max-width:180px;color:#ffbd80;font-size:11px;margin-top:3px;overflow-wrap:anywhere}
+.v9-morale span small{display:block;text-transform:none;font-size:inherit}
+.v9-home-foot .v9-metrics{flex-wrap:wrap}
+.v9-morale-panel{margin-top:25px}
+.v9-morale-panel h2{margin-top:0}
+.v9-morale-journals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
+.v9-morale-player{min-width:0;padding:12px;border:1px solid var(--line);background:#080d0a55}
+.v9-morale-player summary{display:flex;gap:12px;align-items:center;cursor:pointer}
+.v9-morale-player summary::before{content:'+';color:var(--accent)}
+.v9-morale-player[open] summary::before{content:'−'}
+.v9-morale-player summary span{flex:1;overflow-wrap:anywhere}
+.v9-morale-player summary b{color:var(--accent);white-space:nowrap}
+.v9-morale-history{list-style:none;padding:0;margin:10px 0 0}
+.v9-morale-history li{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:2px 8px;padding:8px 0;border-top:1px solid var(--line)}
+.v9-morale-history li span{grid-column:1/-1;overflow-wrap:anywhere}
+.v9-morale-support,.v9-morale-history time{font-size:12px;color:var(--muted)}
+.v9-morale-support{margin-bottom:0}
+.v9-morale-rules{margin-top:15px}
+.v9-morale-rules summary{cursor:pointer}
+.v9-role-warning{display:block;margin-top:7px;color:#ffbd80;font-size:12px;overflow-wrap:anywhere}

@@ -18,7 +18,7 @@ function retirePlayer(id,replacement=null){
  if(wasActive){
   if(replacement==='rookie'){next=academy(null,p.role);next.team=S.club;next.contract=365;transferEntryV1(next,null,S.club,'sign',0);}
   else if(terms){money(-terms.fee,'Замена завершившего карьеру '+p.name+': '+next.name);next.team=S.club;next.salary=terms.salary;next.contract=365;next.paid=terms.fee;transferEntryV1(next,null,S.club,'sign',terms.fee);}
-  next.active=true;next.promise13='starter';S.chem=clamp(S.chem-8);
+  next.active=true;next.promise13='starter';if(typeof Morale104!=='undefined')Morale104.startRole(next);S.chem=clamp(S.chem-8);
  }
  log(p.name+' завершил карьеру в '+my().name+'.'+(next?' Его позицию займёт '+next.name+'.':''));closeModal();render();toast('Карьера '+p.name+' завершена.');return true;
 }
