@@ -32,7 +32,7 @@ const Interface9={
  reset(){this.lastPage=null;this.selectedFrom=null;this.resultsSeen.clear();this.calendarTab='upcoming';},
  label(){return busy13?'Симуляция…':S.practice13?'Идёт КВ':S.active?'К матчу':nextEvent()?.day<=S.day?'Начать турнир':'Следующий день';},
  shell(){
-  const group=this.group(),nav=$('nav');nav.innerHTML='<a class="v9-brand" href="#" onclick="go(\'home\');return false">ANCIENT<br>MANAGER<small>DOTA 2 / CLUB MANAGEMENT</small></a><div class="v9-primary">'+this.groups.map(g=>'<button type="button" '+(g===group?'aria-current="page"':'')+' onclick="go(\''+g.id+'\')">'+g.label+'<span aria-hidden="true"></span></button>').join('')+'</div><div class="v9-utilities"><button onclick="go(\'saves\')">Сохранения</button><button onclick="go(\'settings\')">Настройки</button><button type="button" aria-pressed="'+this.motion+'" onclick="Interface9.toggleMotion()">Анимации: '+(this.motion?'вкл.':'выкл.')+'</button><small>V10.4 BETA</small></div>';
+  const group=this.group(),nav=$('nav');nav.innerHTML='<a class="v9-brand" href="#" onclick="go(\'home\');return false">ANCIENT<br>MANAGER<small>DOTA 2 / CLUB MANAGEMENT</small></a><div class="v9-primary">'+this.groups.map(g=>'<button type="button" '+(g===group?'aria-current="page"':'')+' onclick="go(\''+g.id+'\')">'+g.label+'<span aria-hidden="true"></span></button>').join('')+'</div><div class="v9-utilities"><button onclick="go(\'saves\')">Сохранения</button><button onclick="go(\'settings\')">Настройки</button><button type="button" aria-pressed="'+this.motion+'" onclick="Interface9.toggleMotion()">Анимации: '+(this.motion?'вкл.':'выкл.')+'</button><small>V10.4 A BETA</small></div>';
   const keys=[...group.pages,...(group===this.groups[6]?PAGES.map(p=>p[0]).filter(k=>!this.groups.some(g=>g.pages.includes(k))):[])].filter(k=>k==='growth9'||PAGES.some(p=>p[0]===k));
   $('v9Header').innerHTML='<div class="v9-context"><span>'+esc(my().name)+' / '+esc(group.label)+'</span><span>'+esc(date(S.day))+' · '+esc(cash(S.budget))+'</span><button class="v9-day" onclick="advance()" '+(busy13||S.practice13?'disabled':'')+'>'+this.label()+'</button></div><nav class="v9-subnav" aria-label="Вкладки раздела '+group.label+'">'+keys.map(k=>'<button '+(page===k?'aria-current="page"':'')+' onclick="go(\''+k+'\')">'+esc(this.title(k))+'</button>').join('')+'</nav>';
   const current=$('v9Header').querySelector('.v9-subnav [aria-current]');if(current)current.parentElement.scrollLeft=Math.max(0,current.offsetLeft-current.parentElement.offsetLeft-current.parentElement.clientWidth/2+current.clientWidth/2);
@@ -47,11 +47,11 @@ const Interface9={
   const metrics=[['OVR',stats.ovr],['SIN',stats.sin],['Форма',stats.form],['Энергия',stats.energy]];
   const players=roster();
   const morale=players.length?Math.round(stats.morale)+'/100':'—';
-  const low=players.filter(p=>p.morale<50).length;
+  const low=players.filter(p=>p.morale<50);
   return '<div class="v9-metrics">'+metrics.map(([label,value])=>
    '<div><small>'+label+'</small><b>'+Math.round(value)+(label==='Энергия'?'%':'')+'</b></div>'
   ).join('')+'<div class="v9-morale" title="Средняя мораль игроков основы"><small>Мораль</small><b>'+morale+'</b>'+
-   (low?'<span>Ниже 50: '+low+'</span>':'')+'</div></div>';
+   (low.length?'<span>Ниже 50: '+low.length+'<small>'+esc(low.map(p=>p.name).join(', '))+'</small></span>':'')+'</div></div>';
  },
  event(){return S.events.find(e=>e.id===S.active?.event)||nextEvent();},
  home(){
@@ -67,7 +67,7 @@ const Interface9={
    (GlobalInterface6.tab==='contracts'?'<section class="v9-contracts">'+playerTable(all,true)+'</section>':
     (GlobalInterface6.tab==='five'?'<div class="v9-display actions">'+btn('Карточки',"setSquadMode33C('cards')")+btn('Таблица',"setSquadMode33C('table')")+'</div>':'')+
     (Arena33C.squadMode==='table'&&GlobalInterface6.tab==='five'?'<section class="neon-squad">'+neonSquadTable(ps)+'</section>':'<section class="v9-five g6-five '+(GlobalInterface6.tab==='bench'?'v9-reserves g6-reserves':'')+'">'+(ps.length?ps.map(card).join(''):'<div class="v9-empty"><h2>Резерв свободен</h2><p>Подписанные игроки появятся здесь.</p>'+btn('Найти игрока',"go('market')",true)+'</div>')+'</section>')+
-    (selected?'<section class="v9-player-summary g6-selected"><div><small>ВЫБРАННЫЙ ИГРОК</small><h2>'+esc(selected.name)+'</h2><p>'+esc(ROLES[selected.role])+' · '+selected.contract+' дн. · '+cash(selected.salary)+'/нед.</p></div><div class="v9-selected-vitals">'+[['Форма',selected.form],['Энергия',100-selected.fatigue],['Мораль',selected.morale]].map(([label,n])=>'<div><small>'+label+'</small><b>'+Math.round(n)+(label==='Энергия'?'%':'')+'</b><meter min="0" max="100" value="'+clamp(n)+'"></meter></div>').join('')+'</div><div class="actions">'+btn('Открыть профиль','profile('+selected.id+')',true)+btn('Сравнить','openCompare33C('+selected.id+')')+'</div></section>':''))+
+    (selected?'<section class="v9-player-summary g6-selected"><div><small>ВЫБРАННЫЙ ИГРОК</small><h2>'+esc(selected.name)+'</h2><p>'+esc(ROLES[selected.role])+' · '+selected.contract+' дн. · '+cash(selected.salary)+'/нед.</p>'+(!selected.active&&typeof MoraleUI104!=='undefined'?MoraleUI104.roleWarning(selected):'')+'</div><div class="v9-selected-vitals">'+[['Форма',selected.form],['Энергия',100-selected.fatigue],['Мораль',selected.morale]].map(([label,n])=>'<div><small>'+label+'</small><b>'+Math.round(n)+(label==='Энергия'?'%':'')+'</b><meter min="0" max="100" value="'+clamp(n)+'"></meter></div>').join('')+'</div><div class="actions">'+btn('Открыть профиль','profile('+selected.id+')',true)+btn('Сравнить','openCompare33C('+selected.id+')')+'</div></section>':''))+
    '<div class="v9-roster-foot"><span>Резерв: '+all.filter(p=>!p.active).length+' / 3</span>'+btn('Поиск усиления',"go('market')")+btn('Подготовка команды',"go('tactics')")+'</div><details class="v9-archive"><summary>Поддержка клуба и архив состава</summary>'+amTeamCard(my())+S.players.filter(p=>p.retired&&p.retiredFromTeam===S.club).map(p=>'<div class="news"><b>'+esc(p.name)+'</b>'+btn('Профиль','profile('+p.id+')')+'</div>').join('')+'</details>';
  },
  match(){

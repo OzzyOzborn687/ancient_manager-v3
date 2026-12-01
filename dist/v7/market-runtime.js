@@ -89,7 +89,7 @@ const Market7={
   pay13(S.club,-d.fee,(from===null?'Подписной бонус: ':'Трансфер: ')+p.name);if(from!==null)pay13(from,d.fee,'Продажа игрока: '+p.name);
   releasePlayerV1(p,{fee:d.fee});delete this.ensure().listings[p.id];
   if(replacement){if(replacement.team===from)replacement.active=true;else{if(repFee){pay13(from,-repFee,'Подписание замены: '+replacement.name);replacement.salary=Math.ceil(replacement.salary*1.12/100)*100;}replacement.team=from;replacement.active=true;replacement.contract=365;transferEntryV1(replacement,null,from,'sign',repFee);}}
-  p.team=S.club;p.active=false;p.salary=d.salary;p.contract=d.days;p.paid=d.fee;p.promise13=d.role;p.morale=clamp(p.morale+3);
+  p.team=S.club;p.active=false;p.salary=d.salary;p.contract=d.days;p.paid=d.fee;p.promise13=d.role;if(typeof Morale104==='undefined')p.morale=clamp(p.morale+3);
   transferEntryV1(p,from,S.club,'sign',d.fee);
   this.close(d,'signed','Переход завершён: '+cash(d.fee)+', зарплата '+cash(d.salary)+'/нед.');
   if(d.role==='starter')promote(p.id);else closeModal();save();render();

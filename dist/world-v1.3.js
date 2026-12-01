@@ -69,7 +69,7 @@ tick=function(){
    let debt=own?S.world13:c;
    if(funds13(t.id)<0&&debt.supportYear!==season){pay13(t.id,500000,'Возвратный заём совета');debt.supportYear=season;debt.debt+=500000;if(own)log('Совет выдал заём $500 000. Помощь доступна один раз за сезон; долг погашается из свободных средств.');}
    if(funds13(t.id)>400000&&debt.debt>0){let amount=Math.min(25000,debt.debt);pay13(t.id,-amount,'Погашение займа');debt.debt-=amount;}
-   if(funds13(t.id)<0)for(let p of roster(t))p.morale=clamp(p.morale-3);
+   if(funds13(t.id)<0)for(let p of roster(t)){if(typeof Morale104==='undefined')p.morale=clamp(p.morale-3);else Morale104.apply(p,-3,'Нехватка средств на зарплаты');}
   }
  }
  processWorldV1();ensureMeta13();
@@ -88,7 +88,7 @@ offer=function(id,kind='rotation'){if(locked())return;init13();let p=S.players[i
 buy=function(id,kind='rotation'){if(locked())return;init13();let p=S.players[id];if(!p||p.team===S.club)return;let q=transferTerms13(p,kind);if(q.reason||S.budget<q.fee||owned().filter(x=>!x.active).length>=3){toast(q.reason||'Не хватает денег или места в резерве.');return;}let from=p.team,wasActive=p.active;
  pay13(S.club,-q.fee,'Трансфер: '+p.name);if(from!==null)pay13(from,q.fee,'Продажа игрока');
  releasePlayerV1(p,{fee:q.fee});if(wasActive&&from!==null)academy(from,p.role,p.id);
- p.team=S.club;p.active=false;p.salary=q.salary;p.contract=365;p.paid=q.fee;p.promise13=kind;p.morale=clamp(p.morale+3);transferEntryV1(p,null,S.club,'sign',q.fee);
+ p.team=S.club;p.active=false;p.salary=q.salary;p.contract=365;p.paid=q.fee;p.promise13=kind;if(typeof Morale104==='undefined')p.morale=clamp(p.morale+3);transferEntryV1(p,null,S.club,'sign',q.fee);
  if(kind==='starter')promote(p.id);closeModal();render();toast('Контракт подписан');};
 // Releasing a player to the free-agent pool has no fictional buyer or payout.
 saleValue=function(){return 0;};

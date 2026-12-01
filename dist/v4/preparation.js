@@ -92,7 +92,7 @@ const V4={
  }
 };
 const growthBeforeV4=playerGrowth13;
-playerGrowth13=function(p,...args){const before=p.form;growthBeforeV4(p,...args);if(S.v4){Camp4.apply(p,before);Fans4.apply(p,p.team===null?{fans:0,bonus:0}:Fans4.support(S.teams[p.team]));}};
+playerGrowth13=function(p,...args){const before=p.form;growthBeforeV4(p,...args);if(S.v4){Camp4.apply(p,before);if(typeof Morale104==='undefined')Fans4.apply(p,p.team===null?{fans:0,bonus:0}:Fans4.support(S.teams[p.team]));}};
 const tickBeforeV4=tick;
 tick=function(){V4.install();const skip=skipTraining33;tickBeforeV4();Camp4.daily(skip);Fans4.reconcile();Camp4.autoBook();for(const [key,b] of Object.entries(Camp4.plans()))if(b.team!==S.club&&b.status!=='active'&&S.day-b.end>90&&S.events.find(e=>e.id===b.event)?.done)delete S.v4.camps[key];};
 const freshBeforeV4=fresh;

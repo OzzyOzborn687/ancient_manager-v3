@@ -1,0 +1,50 @@
+'use strict';
+
+const MoraleUI104 = {
+  signed: new Intl.NumberFormat('ru-RU', {maximumFractionDigits:2, signDisplay:'exceptZero'}),
+
+  roleWarning(player) {
+    const status = Morale104.roleStatus(player);
+    if (!status?.warning) return '';
+    return '<span class="v9-role-warning">Обещана основа. Сыграно '+status.played+' из '+status.total+' серий.</span>';
+  },
+
+  journal(player) {
+    const entries = (player.moraleHistory104 || []).slice(0,10);
+    const support = player.v4FanSupport?.team === player.team ? player.v4FanSupport.applied : 0;
+    const changes = entries.map(({day,change,reason}) =>
+      '<li><time>'+esc(date(day))+'</time><strong>'+esc(this.signed.format(change))+'</strong><span>'+esc(reason)+'</span></li>'
+    ).join('');
+    return '<details class="v9-morale-player"><summary><span>'+esc(player.name)+'</span><b>'+Math.round(player.morale)+'/100</b></summary>'+
+      this.roleWarning(player)+
+      (support ? '<p class="v9-morale-support">В текущей морали поддержка болельщиков '+esc(this.signed.format(support))+'</p>' : '')+
+      (changes ? '<ul class="v9-morale-history">'+changes+'</ul>' : '<p class="v9-morale-support">Изменения появятся после игровых событий.</p>')+
+      '</details>';
+  },
+
+  panel() {
+    const players = roster();
+    if (!players.length) return '';
+    const active = S.active;
+    const event = active ? S.events.find(e=>e.id===active.event) : S.events.find(e=>!e.done);
+    const preview = {entrants:active?.entrants || event?.qualified13, moraleExpect104:active?.moraleExpect104};
+    Morale104.snapshot(preview);
+    const category = preview.moraleExpect104?.[S.club]?.category;
+    return '<section class="panel v9-archive v9-morale-panel" aria-label="Мораль стартовой пятёрки"><h2>Мораль стартовой пятёрки</h2>'+
+      (category && event ? '<p>Ожидания на '+esc(event.name)+' · '+esc(Morale104.labels[category])+'</p>' : '')+
+      '<div class="v9-morale-journals">'+players.map(p=>this.journal(p)).join('')+'</div>'+
+      '<details class="v9-morale-rules"><summary>Как меняется мораль</summary>'+
+      '<p><b>День.</b> Отдых даёт +1, обычная тренировка 0, интенсивная −0,75. Индивидуальная программа заменяет этот эффект. Психолог даёт +3. При морали ниже 55 восстанавливается ещё до 0,5 за день. Бонус болельщиков может дать до +4.</p>'+
+      '<p><b>Контракт.</b> Подписание даёт +3, продление +5. Если игроку обещана основа, предупреждение появляется после 7 дней адаптации и 5 официальных серий клуба. Для выполнения обещания нужно сыграть как минимум 3 из последних 5.</p>'+
+      '<p><b>Серия.</b> За победу более сильной стороны +2 победителю и 0 проигравшему. При разнице меньше 4 OVR действуют +4 / −3. За победу более слабой стороны +6 / −7.</p>'+
+      '<p><b>Итог основного турнира.</b> Верхняя четверть по OVR считается фаворитами, нижняя — аутсайдерами. Фаворит получает +5 за титул, 0 за финал, −4 за 3–4 место, −9 ниже. Середняк получает +8 за титул, +5 за топ-4, 0 за верхнюю половину, −4 ниже. Аутсайдер получает +12 за титул, +5 за верхнюю половину, 0 за остальные места.</p>'+
+      '<p><b>Матч.</b> Поправка к силе позиции равна 0,32 × (мораль − 75) в пределах от −14 до +8.</p>'+
+      '</details></section>';
+  }
+};
+
+const squadBeforeMoraleUI104 = Interface9.squad;
+Interface9.squad = function(...args) {
+  const html = squadBeforeMoraleUI104.apply(this,args);
+  return GlobalInterface6.tab==='five' ? html+MoraleUI104.panel() : html;
+};
