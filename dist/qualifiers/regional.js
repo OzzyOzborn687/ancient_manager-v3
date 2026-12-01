@@ -78,7 +78,7 @@ assignDates13=function(a){
  a.qualifierFor=e.qualifierFor;a.qualifierRegion=e.qualifierRegion;
  const C=QUALIFIERS.regional,base=a.startDay13??=e.day,free={};
  for(const n of a.schedule){
-  n.bo=C.bo;
+  n.bo=e.playoff104&&e.quota===1&&n.championship?5:C.bo;
   const dependencies=n.pair.filter(v=>v&&typeof v==='object').map(v=>(a.schedule[v.id]?.slot13??base)+C.slotDays);
   const ids=n.pair.map(v=>resolve6(a,v)).filter(Number.isInteger);
   n.slot13??=Math.max(base,n.phaseFloor13??base,...dependencies,...ids.map(id=>free[id]??base));
@@ -99,7 +99,7 @@ phaseNext6=function(a){
 qualify13=function(e,f){return Qualifiers.isRegional(e)?[...e.entrants]:QualifierRegionalLegacy.qualify(e,f);};
 Qualifiers.fastRegionalSeries=function(a,n){
  const pair=n.pair.map(v=>resolve6(a,v)),score=[0,0],maps=[],C=QUALIFIERS.regional;
- while(score.every(v=>v<Math.floor(C.bo/2)+1)){
+ while(score.every(v=>v<Math.floor(n.bo/2)+1)){
   const stats=this.stats(),level=Difficulty.current(),multipliers=Difficulty.multipliers(level,S.club,pair);
   const lineups=pair.map(id=>roster(S.teams[id]));
   const synergy=lineups.map(players=>amSynergyFactor(amSynergy(players).score));
