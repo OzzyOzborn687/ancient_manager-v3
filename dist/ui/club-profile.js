@@ -71,6 +71,7 @@ function profileView() {
  return `<div class="club-banner">${head('КЛУБ', esc(team.name), esc(team.region), clubAvatar12(team, true))}</div>
  <label class="club-picker">Выбрать клуб <select id="club-profile-select">${options}</select></label>
  ${amTeamCard(team)}
+ ${typeof SceneTiers106!=='undefined'?SceneTiers106.profile(team):''}
  ${clubMetrics(info)}
  <section class="panel club-history"><h2>Динамика фанбазы</h2>${fanChart(info)}
  ${info.history.slice(-6).reverse().map(entry =>

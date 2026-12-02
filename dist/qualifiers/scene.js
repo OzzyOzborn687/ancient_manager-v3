@@ -80,7 +80,7 @@ Qualifiers.sceneResult=function(e){
    p.qualifications++;clubState13(t).elo+=C.promotionElo;
   }
   const c=clubState13(t),old=t.tier||1;
-  if(old>1&&p.qualifications>=C.promotionWins&&c.elo>=(old===2?C.tier1Elo:C.tier2Elo)){t.tier--;p.qualifications=0;log(t.name+' повышается в Tier '+t.tier+' благодаря результатам.');}
+  if(!S.tiers106&&old>1&&p.qualifications>=C.promotionWins&&c.elo>=(old===2?C.tier1Elo:C.tier2Elo)){t.tier--;p.qualifications=0;log(t.name+' повышается в Tier '+t.tier+' благодаря результатам.');}
   p.season.push({event:e.id,place:+place,day:S.day});p.season=p.season.filter(r=>S.day-r.day<=QUALIFIERS.historyDays);
  }
 };
