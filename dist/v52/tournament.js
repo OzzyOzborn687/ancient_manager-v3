@@ -10,7 +10,10 @@ const TournamentIntro52A={
  open(){
   if(S.active||S.practice13||busy13)return;
   const e=nextEvent();if(!e||e.done||e.day>S.day||e.background51)return;
-  if(e.qualification&&!Qualifiers.complete(e)){startEvent();return;}
+  if(e.qualification&&!Qualifiers.complete(e)){
+   toast(e.qualification.reason||'Сначала завершите отборы из вкладки «Квалификации».');
+   save();render();return;
+  }
   if(e.day>S.day)return;
   const ids=e.entrants||e.qualified13||qualify13(e,format6(e));
   if(!ids.includes(S.club)){startEvent();return;}

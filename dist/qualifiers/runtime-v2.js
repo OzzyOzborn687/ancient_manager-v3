@@ -22,6 +22,21 @@ nextEvent=function(){
 };
 startEvent=function(){
  const e=nextEvent();if(!Qualifiers.isRegional(e)||S.active)return QualifierSceneLegacy.start();
+ if(e.playoff104){
+  if(S.practice13||busy13||e.day>S.day)return;
+  init13();
+  if(!e.regionalState||!Admissions5.validChild(e,S)){
+   toast('Не удалось открыть подготовленную сетку квалификации.');
+   return;
+  }
+  const bracket=structuredClone(e.regionalState);
+  e.rosterLock=Object.fromEntries(bracket.entrants.map(id=>[id,roster(S.teams[id]).map(p=>p.id)]));
+  S.active=bracket;
+  selectedBracket=e.id;
+  log('Начался '+e.name+'. Выход через квалификацию.');
+  seekMatch6();
+  return;
+ }
  const requested=e.skipRequestedV12;
  // The legacy skip shortcut fills an arbitrary main-event field. Regional clubs
  // must always come from their closed, saved participant list.

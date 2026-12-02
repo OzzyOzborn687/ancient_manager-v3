@@ -128,7 +128,18 @@ let DB=null,STORE_CACHE=new Map(),MEMORY_BACKUP=null,saveQueue=Promise.resolve()
 function packetStamp(raw){try{return Date.parse(JSON.parse(raw)?.updatedAt)||0}catch(e){return 0}}
 function checksum(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16)}
 function makePacket(state,name){let copy=JSON.parse(JSON.stringify(state));return {format:'AncientManager3',name,updatedAt:new Date().toISOString(),checksum:checksum(JSON.stringify(copy)),state:copy}}
-function decodePacket(raw){try{let x=typeof raw==='string'?JSON.parse(raw):raw;if(x?.state){if(x.checksum&&checksum(JSON.stringify(x.state))!==x.checksum)return null;return validSave(x.state)?x:null}return validSave(x)?{name:'Карьера',updatedAt:new Date(0).toISOString(),state:x}:null}catch(e){return null}}
+function decodePacket(raw){
+ try{
+  const packet=typeof raw==='string'?JSON.parse(raw):raw;
+  const state=packet?.state||packet;
+  if(packet?.state&&packet.checksum&&checksum(JSON.stringify(state))!==packet.checksum)return null;
+  const decoded=packet?.state?packet:{name:'Карьера',updatedAt:new Date(0).toISOString(),state};
+  if(validSave(state))return decoded;
+  const recovered=typeof Playoffs104==='undefined'?null:Playoffs104.recoverActive(state);
+  if(!recovered||!validSave(recovered))return null;
+  return {...decoded,state:recovered,checksum:checksum(JSON.stringify(recovered))};
+ }catch{return null;}
+}
 function openSaveDB(){return new Promise(resolve=>{if(typeof indexedDB==='undefined'){resolve(null);return}let expired=false;let timer=setTimeout(()=>{expired=true;resolve(null)},3000);try{let req=indexedDB.open('ancient-manager-careers',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('saves'))req.result.createObjectStore('saves')};req.onsuccess=()=>{clearTimeout(timer);if(expired){req.result.close();return}let db=req.result;db.onversionchange=()=>db.close();resolve(db)};req.onerror=()=>{clearTimeout(timer);resolve(null)};req.onblocked=()=>{clearTimeout(timer);resolve(null)}}catch(e){clearTimeout(timer);resolve(null)}})}
 function dbRead(key){return new Promise(resolve=>{if(!DB){resolve(null);return}let done=false,timer;const finish=value=>{if(done)return;done=true;clearTimeout(timer);resolve(value)};timer=setTimeout(()=>finish(null),1500);try{let r=DB.transaction('saves','readonly').objectStore('saves').get(key);r.onsuccess=()=>finish(r.result??null);r.onerror=()=>finish(null)}catch(e){finish(null)}})}
 function dbWrite(key,raw){return new Promise(resolve=>{if(!DB){resolve(false);return}let done=false,timer;const finish=value=>{if(done)return;done=true;clearTimeout(timer);resolve(value)};timer=setTimeout(()=>finish(false),2000);try{let tx=DB.transaction('saves','readwrite');tx.objectStore('saves').put(raw,key);tx.oncomplete=async()=>finish(await dbRead(key)===raw);tx.onerror=tx.onabort=()=>finish(false)}catch(e){finish(false)}})}

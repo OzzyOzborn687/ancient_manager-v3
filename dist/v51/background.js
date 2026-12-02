@@ -6,6 +6,10 @@ const Background51={
  schedule(){if(this.timer!==null&&this.timerState!==S){clearTimeout(this.timer);this.timer=null;this.timerState=null;}if(this.timer!==null||document.hidden||!Number.isFinite(this.sliceMs))return;const state=S;this.timerState=state;this.timer=setTimeout(()=>{this.timer=null;this.timerState=null;if(S===state)this.update({continuation102a:true});},16);},
  jobs(){return S.events.filter(e=>!e.done&&e.background51);},
  absent(e){return !!e?.background51||Array.isArray(e?.qualified13)&&!e.qualified13.includes(S.club);},
+ admissionBlocked(e){
+  return e?.qualification?.status==='blocked'||Qualifiers.isRegional(e)&&
+   S.events.find(parent=>parent.id===e.qualifierFor)?.qualification?.status==='blocked';
+ },
  queue(e,withdrawn=false){
   if(!e||e.done)return;
   e.background51??={version:1,status:'queued',withdrawn,queuedDay:S.day};
@@ -127,7 +131,7 @@ const nextBeforeBackground51=nextEvent;
 nextEvent=function(){
  if(!S?.v5?.sceneReady)return nextBeforeBackground51();
  ensureTournamentCalendar();const active=S.events.find(e=>e.id===S.active?.event);if(active)return active;
- const first=S.events.find(e=>!e.done&&!Background51.absent(e)&&(!Qualifiers.isRegional(e)||e.entrants.includes(S.club)));
+ const first=S.events.find(e=>!e.done&&!Background51.absent(e)&&(!Qualifiers.isRegional(e)||e.entrants.includes(S.club))&&!Background51.admissionBlocked(e));
  return first?(S.events.find(e=>!e.done&&!e.background51&&e.qualifierFor===first.id&&e.entrants?.includes(S.club))||first):undefined;
 };
 const startBeforeBackground51=startEvent;
@@ -153,7 +157,7 @@ fatigueMap6=function(...args){if(!Background51.simulating)return fatigueBeforeBa
 const busyBeforeBackground51=Camp4.busy;
 Camp4.busy=function(team){return busyBeforeBackground51.call(this,team)||Background51.jobs().some(e=>e.background51.status==='running'&&e.entrants?.includes(team)&&!(e.background51.withdrawn&&team===S.club));};
 const confirmedBeforeBackground51=Camp4.confirmed;
-Camp4.confirmed=function(e,team){return !(e?.background51?.withdrawn&&team===S.club)&&confirmedBeforeBackground51.call(this,e,team);};
+Camp4.confirmed=function(e,team){return !Background51.admissionBlocked(e)&&!(e?.background51?.withdrawn&&team===S.club)&&confirmedBeforeBackground51.call(this,e,team);};
 const trainingBeforeBackground51=trainingAvailable33;
 trainingAvailable33=function(){if(!S?.v5?.sceneReady)return trainingBeforeBackground51();return !locked()&&!S.practice13&&!busy13&&(!nextEvent()||nextEvent().day>S.day);};
 const advanceBeforeBackground51=advance;
@@ -174,7 +178,11 @@ openTIHub=function(...args){if(!Background51.finishing)return hubBeforeBackgroun
 const viewBeforeBackground51=neonDisplayEvent;
 neonDisplayEvent=function(e){const a=e.background51?.state;return a?{a,f:FORMAT6[a.formatKey6],key:a.formatKey6,active:false,preview:false}:viewBeforeBackground51(e);};
 const statusBeforeBackground51=calendarStatus21;
-calendarStatus21=function(e){return e?.background51&&!e.done?'Без участия клуба · '+(e.background51.status==='queued'?'ожидает':'идёт'):statusBeforeBackground51(e);};
+calendarStatus21=function(e){
+ if(e?.done||e?.id===S.active?.event)return statusBeforeBackground51(e);
+ if(Background51.admissionBlocked(e))return 'Допуск заблокирован';
+ return e?.background51?'Без участия клуба · '+(e.background51.status==='queued'?'ожидает':'идёт'):statusBeforeBackground51(e);
+};
 const homeBeforeBackground51=home,calendarViewBeforeBackground51=calendar;
 home=function(...args){return homeBeforeBackground51(...args)+Background51.panel();};
 calendar=function(...args){return Background51.panel()+calendarViewBeforeBackground51(...args);};
