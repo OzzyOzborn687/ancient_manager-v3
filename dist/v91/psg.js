@@ -10,7 +10,7 @@ const PSG91={
  },
  playing(){return !!S?.teams[S.club]?.psg91;},
  policy(e,base){if(!this.playing()||Qualifiers.isRegional(e)||base?.season104)return base;const f=base||{field:format6(e).n,format:formatKey6(e),source:'',mandatory:'regional'};return {...f,direct:f.field-1,quotas:{EU:1},psgPath91:true,label:'PSG · квалификация EU',note:'PSG участвует через квалификацию EU. Победитель получает одно место на основной турнир. Размер основного турнира сохранён.'};},
- configure(){if(!this.playing())return;for(const e of S.events){if(e.done||e.background51||Qualifiers.isRegional(e)||e.id===S.active?.event||(e.qualification?.policy?.psgPath91||e.qualification?.policy?.season104))continue;
+ configure(){if(!this.playing())return;for(const e of S.events){if(e.regionalSeries106||e.done||e.background51||Qualifiers.isRegional(e)||e.id===S.active?.event||(e.qualification?.policy?.psgPath91||e.qualification?.policy?.season104))continue;
    const children=S.events.filter(c=>c.qualifierFor===e.id);if(children.some(c=>c.done||c.id===S.active?.event||c.background51||(c.regionalState?.schedule||[]).some(n=>n.score)))continue;
    const ids=new Set(children.map(c=>c.id));S.events=S.events.filter(c=>!ids.has(c.id));
    const policy=this.policy(e,Admissions5.policy(e));delete e.qualified13;delete e.qualification13;delete e.participationConfirmed5b;

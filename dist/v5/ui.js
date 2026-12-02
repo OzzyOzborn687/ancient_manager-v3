@@ -2,7 +2,7 @@
 PAGES.splice(PAGES.findIndex(p=>p[0]==='ranking'),0,['scene5','◈','Клубы и регионы']);
 let sceneRegion5='ALL';
 clubAvatar12=function(t,small=false){
- if(t.fiction)return '<span class="club-avatar12'+(small?' small-avatar12':'')+'"><b>'+esc(t.short||t.name.slice(0,3))+'</b></span>';
+ if(t.fiction||t.regionalClub106)return '<span class="club-avatar12'+(small?' small-avatar12':'')+'"><b>'+esc(t.short||t.name.slice(0,3))+'</b></span>';
  const src=t.logo5||([0,5,8,11].includes(t.id)?'assets/club-logos/v5/core-'+t.id+'.webp':'assets/club-logos/'+t.id+'.webp');
  return '<span class="club-avatar12'+(small?' small-avatar12':'')+'"><img src="'+esc(src)+'" width="64" height="64" alt="Логотип '+esc(t.name)+'" loading="lazy"><b hidden>'+esc(t.short||t.name.slice(0,3))+'</b></span>';
 };
