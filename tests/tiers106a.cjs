@@ -56,7 +56,7 @@ console.log('PASS migrated EPT is counted once, technical wins are excluded and 
 run(`
  S=JSON.parse(initial106);
  var event106=S.events.find(e=>EPT104.key(e)==='dl');
- Admissions5.freeze(event106);
+ settleAdmissionsForTest(event106);
  var snapshot106=JSON.stringify([event106.qualification.invited,S.events.filter(e=>e.qualifierFor===event106.id).map(e=>e.entry5)]);
  delete S.tiers106;
  var original106=makePacket(S,'До V10.6 A');

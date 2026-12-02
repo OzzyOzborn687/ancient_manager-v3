@@ -40,8 +40,9 @@ const Qualifiers={
   return S.events.find(other=>{
    if(other.id===e.id||other.done||other.cancelled105||other.withdrawnClub105===id||other.background51?.withdrawn&&id===S.club||!this.overlap(e,other))return false;
    const a=S.active?.event===other.id?S.active:null;
+   const q=other.qualification;
    return (a?.entrants||other.entrants||other.qualified13||[]).includes(id)||
-    other.qualification?.invited?.some(v=>v.team===id);
+    !(q?.policy?.topSixEPT&&q.status==='blocked')&&q?.invited?.some(v=>v.team===id);
   })||null;
  },
  historyScore(e,id,day=S.day){

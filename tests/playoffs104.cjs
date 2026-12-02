@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{run:r}=require('./harness22.cjs')({m
 r('function reloadWithoutBackground104(){const before=Background51.update;Background51.update=()=>{};try{migrate();}finally{Background51.update=before;}}');
 // Every bracket size, both slot counts, varied winners: no unresolved/byes or self matches.
 for(let n=2;n<=8;n++)for(const quota of [1,2])for(let pattern=0;pattern<12;pattern++){
- r(`fresh();S.calendar21.installedDay=100000;S.events=S.events.filter(e=>e.name==='DreamLeague Season 30');var p=S.events[0];Admissions5.freeze(p);var e=S.events.find(e=>e.qualifierFor===p.id);var a=e.regionalState;e.entrants=a.entrants=e.entrants.slice(0,${n});e.quota=${quota};Playoffs104.build(e,a);var defeats={};S.day=100;Qualifiers.backgroundBusy=true;`);
+ r(`fresh();S.calendar21.installedDay=100000;S.events=S.events.filter(e=>e.name==='DreamLeague Season 30');var p=S.events[0];settleAdmissionsForTest(p);var e=S.events.find(e=>e.qualifierFor===p.id);var a=e.regionalState;e.entrants=a.entrants=e.entrants.slice(0,${n});e.quota=${quota};Playoffs104.build(e,a);var defeats={};S.day=100;Qualifiers.backgroundBusy=true;`);
  r(`for(const node of a.schedule){var pair=node.pair.map(v=>resolve6(a,v));if(pair.some(id=>!Number.isInteger(id)||!e.entrants.includes(id))||pair[0]===pair[1])throw Error('invalid pair');var winner=(node.id*7+${pattern})%3===0?1:0;var loser=pair[1-winner];defeats[loser]=(defeats[loser]||0)+1;recordNode6(a,node,winner?(node.bo===5?'1:3':'1:2'):(node.bo===5?'3:1':'2:1'));a.cursor++;}phaseNext6(a);`);
  assert.equal(r('Object.keys(a.placements).length'),n,`placements n${n} q${quota}`);
  assert(r(`Object.entries(a.placements).filter(([id,place])=>place<=${quota}).length===${quota}`));

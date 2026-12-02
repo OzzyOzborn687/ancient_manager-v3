@@ -15,5 +15,13 @@ module.exports=function(options={}){
  if(!options.renderReal)run('render=()=>{};');
  if(options.modelVersion!==8)run('if(typeof Legacy26!=="undefined")makeLive4=Legacy26.make');
  run('fresh();S.seed=24680;');
+ run(`function settleAdmissionsForTest(e){
+  if(e.qualification.policy.topSixEPT&&e.qualification.status==='pending'){
+   S.day=Math.max(S.day,e.day-QUALIFIERS.snapshotLead);
+   Admissions5.freeze(e);
+   S.day=Math.max(S.day,e.qualification.eptSnapshot.deadline);
+  }
+  return Admissions5.freeze(e);
+ }`);
  return {run,elements,c};
 };
