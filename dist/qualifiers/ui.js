@@ -17,7 +17,6 @@ function qualifierCard(parent,compact=false){
  let title='Приглашения ещё не объявлены',detail='Объявление '+date(parent.day-QUALIFIERS.snapshotLead)+'.',action=btn('Квалификации →','openQualifiers('+parent.id+')');
  if(q.status==='blocked'){
   title='Квалификация требует внимания';detail=q.reason;
-  if(!S.active&&nextEvent()?.id===parent.id)action+=btn('Пропустить без участия','skipTournament12()');
  }else if(invite){title='Ваш клуб приглашён на турнир';detail=invite.text+'. Квалификации пропускаются.';}
  else if(child){
   const passed=child.inviteWinners?.includes(S.club);

@@ -41,6 +41,38 @@ const Playoffs104={
   e.duration=6;assignDates13(a);e.schedule6=structuredClone(a.schedule);e.seeds6={...a.seeds};
   return a;
  },
+ validState(e,a){
+  if(a?.event!==e.id||a.format6!==true||a.formatKey6!==e.formatKey6||!Array.isArray(a.entrants)||
+     a.entrants.length!==e.entrants.length||new Set(a.entrants).size!==a.entrants.length||
+     a.entrants.some(id=>!e.entrants.includes(id))||!Array.isArray(a.schedule)||!a.schedule.length||
+     !Number.isInteger(a.cursor)||a.cursor<0||a.cursor>a.schedule.length)return false;
+  const validRef=(ref,before)=>Number.isInteger(ref)?a.entrants.includes(ref):
+   Number.isInteger(ref?.id)&&ref.id>=0&&ref.id<before&&['w','l'].includes(ref.out);
+  const refKey=ref=>Number.isInteger(ref)?ref:ref.id+':'+ref.out;
+  return a.schedule.every((n,i)=>n?.id===i&&Array.isArray(n.pair)&&n.pair.length===2&&
+   n.pair.every(ref=>validRef(ref,i))&&refKey(n.pair[0])!==refKey(n.pair[1]))&&
+   Array.isArray(a.qualifyRefs104)&&a.qualifyRefs104.length===e.quota&&
+   a.qualifyRefs104.every(ref=>validRef(ref,a.schedule.length))&&
+   new Set(a.qualifyRefs104.map(refKey)).size===e.quota;
+ },
+ recoverActive(state){
+  const a=state?.active;
+  if(typeof a?.formatKey6!=='string'||!a.formatKey6.startsWith('qualifier104n')||a.qualifyRefs104!==undefined)return null;
+  const e=state.events?.find(e=>e.id===a.event),prepared=e?.regionalState;
+  if(!e?.playoff104||e.done||e.background51||a.format6!==true||a.formatKey6!==e.formatKey6||
+     !Array.isArray(e.entrants)||!prepared||!this.validState(e,prepared)||!Array.isArray(a.schedule))return null;
+  const nodeKey=n=>JSON.stringify([n.id,n.bo,n.outPlace,!!n.championship,
+   n.pair.map(ref=>Number.isInteger(ref)?ref:[ref?.id,ref?.out])]);
+  // An identical bracket can keep every played series and in-progress map.
+  if(a.schedule.length===prepared.schedule.length&&a.schedule.every((n,i)=>nodeKey(n)===nodeKey(prepared.schedule[i]))){
+   return {...state,active:{...a,qualifyRefs104:structuredClone(prepared.qualifyRefs104)}};
+  }
+  // The old start path wrote an active tournament before it built its first valid pair.
+  if(a.cursor===0&&!a.live&&!a.sim13&&!a.seriesDone&&Array.isArray(a.maps)&&!a.maps.length&&
+     Array.isArray(a.score)&&a.score.length===2&&a.score.every(score=>score===0)&&
+     a.schedule.every(n=>!n.score))return {...state,active:null};
+  return null;
+ },
  settle(a){const e=S.events.find(e=>e.id===a.event);if(!e?.playoff104)return;for(let i=0;i<a.qualifyRefs104.length;i++){const id=resolve6(a,a.qualifyRefs104[i]);if(Number.isInteger(id))a.placements[id]=i+1;}},
  upgrade(){for(const e of S.events){if(!this.eligible(e)||e.playoff104||e.done||e.background51||S.active?.event===e.id||QualifierCalendar91.started(e))continue;Qualifiers.regionalState(e);}}
 };
@@ -49,5 +81,5 @@ const phaseBeforePlayoff104=phaseNext6;phaseNext6=function(a){if(S.events.find(e
 const finishBeforePlayoff104=Qualifiers.finishRegional;Qualifiers.finishRegional=function(a,...args){Playoffs104.settle(a);return finishBeforePlayoff104.call(this,a,...args);};
 const installBeforePlayoff104=Admissions5.install;Admissions5.install=function(...args){const result=installBeforePlayoff104.apply(this,args);Playoffs104.upgrade();return result;};
 const migrateBeforePlayoff104=migrate;migrate=function(...args){const result=migrateBeforePlayoff104(...args);Playoffs104.upgrade();return result;};
-const childValidBeforePlayoff104=Admissions5.validChild;Admissions5.validChild=function(e,state){if(e.playoff104){const p=state.events.find(p=>p.id===e.qualifierFor),a=state.active?.event===e.id?state.active:e.regionalState;if(!EPT104.key(p)||![1,2].includes(e.quota)||e.entrants.length<2||e.entrants.length>16||!Array.isArray(e.seedOrder104)||e.seedOrder104.length!==e.entrants.length||new Set(e.seedOrder104).size!==e.entrants.length||e.seedOrder104.some(id=>!e.entrants.includes(id))||a&&(!Array.isArray(a.qualifyRefs104)||a.qualifyRefs104.length!==e.quota))return false;}return childValidBeforePlayoff104.call(this,e,state);};
+const childValidBeforePlayoff104=Admissions5.validChild;Admissions5.validChild=function(e,state){if(e.playoff104){const p=state.events.find(p=>p.id===e.qualifierFor),a=state.active?.event===e.id?state.active:e.regionalState;if(!EPT104.key(p)||![1,2].includes(e.quota)||!Array.isArray(e.entrants)||e.entrants.length<2||e.entrants.length>16||!Array.isArray(e.seedOrder104)||e.seedOrder104.length!==e.entrants.length||new Set(e.seedOrder104).size!==e.entrants.length||e.seedOrder104.some(id=>!e.entrants.includes(id))||a&&!Playoffs104.validState(e,a))return false;}return childValidBeforePlayoff104.call(this,e,state);};
 const bracketBeforePlayoff104=bracketView;bracketView=function(...args){const e=S.events.find(e=>e.id===selectedBracket);if(!e?.playoff104||e.done||S.active?.event===e.id)return bracketBeforePlayoff104.apply(this,args);const a=e.regionalState;if(!a)return bracketBeforePlayoff104.apply(this,args);return head('V10.4 BETA / КВАЛИФИКАЦИЯ',e.name,FORMAT6[e.formatKey6].label)+'<section class="panel"><p>'+FORMAT6[e.formatKey6].note+'</p><p>'+date(e.day)+' · '+e.quota+' '+(e.quota===1?'инвайт':'инвайта')+'</p></section><div class="cards">'+a.schedule.map(n=>'<section class="panel"><span class="tag dim">'+esc(n.label)+' · BO'+n.bo+'</span><h3>'+n.pair.map(v=>{const id=resolve6(a,v);return id==null?esc((v.out==='l'?'Проигравший':'Победитель')+' серии '+(v.id+1)):esc(S.teams[id].name);}).join(' — ')+'</h3><strong>'+esc(n.score||'Ожидание серии')+'</strong></section>').join('')+'</div>';};

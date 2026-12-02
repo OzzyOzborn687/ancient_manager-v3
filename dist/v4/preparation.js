@@ -113,7 +113,7 @@ function preparationGate4(){const e=Camp4.choiceEvent();if(!e)return false;campE
 const skipBeforeV4=skip;
 skip=function(){if(!S.v4)return skipBeforeV4();if(S.active||S.practice13||busy13)return;while(nextEvent()?.day>S.day){if(preparationGate4())return;tick();}if(preparationGate4())return;render();toast('Команда прибыла на турнир');};
 const coachBeforeV4=autoTournament13;
-autoTournament13=async function(...args){if(S.v4&&!S.active&&!S.practice13&&!busy13){while(nextEvent()?.day>S.day){if(preparationGate4())return;tick();}if(preparationGate4())return;}return coachBeforeV4(...args);};
+autoTournament13=async function(...args){if(S.v4&&!S.active&&!S.practice13&&!busy13){while(nextEvent()?.day>S.day){if(preparationGate4())return;tick();}if(!nextEvent()||preparationGate4())return;}return coachBeforeV4(...args);};
 
 function resetPreparationAfterRewind4(){
  if(!S.v4)return;
