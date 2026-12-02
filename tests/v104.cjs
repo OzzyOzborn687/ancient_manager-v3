@@ -3,7 +3,7 @@ const harness=require('./harness22.cjs'),{run:r}=harness({modelVersion:8});
 assert(r('validSave(S)&&EPT104.ranking()[0].points===6000'));
 const initial=r('JSON.stringify(S)');
 for(const name of ['DreamLeague Season 30','BLAST Slam VI']){
- r(`S=JSON.parse(${JSON.stringify(initial)});S.calendar21.installedDay=100000;S.events=S.events.filter(e=>e.name===${JSON.stringify(name)});var p104=S.events[0];Admissions5.freeze(p104);`);
+ r(`S=JSON.parse(${JSON.stringify(initial)});S.calendar21.installedDay=100000;S.events=S.events.filter(e=>e.name===${JSON.stringify(name)});var p104=S.events[0];settleAdmissionsForTest(p104);`);
  assert.equal(r('p104.qualification.status'),'frozen');
  assert.equal(r('p104.qualification.invited.length'),name.startsWith('Dream')?6:12);
  assert(r('validSave(S)&&S.events.filter(c=>c.v5Qualifier).every(c=>c.day===Calendar105.qualifierDay(p104)&&p104.day===p104.plannedDay21&&c.entrants.every(id=>!p104.qualification.invited.some(v=>v.team===id)&&Admissions5.members(c.qualifierRegion,S.teams[id])))'));

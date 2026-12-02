@@ -14,7 +14,7 @@ const operators={pgl:'PGL WALLACHIA',blast:'BLAST SLAM',dream:'DREAMLEAGUE',esl:
 for(const key of run('Object.keys(TOURNAMENTS5)')){
  const name=key==='dachaDubai'?'Dacha Dubai':key==='playground'?'FISSURE Playground':'Rule fixture';
  run(`S=JSON.parse(${JSON.stringify(initial)});S.events=[{id:100,name:${JSON.stringify(name)},series:${JSON.stringify(operators[key])},day:50,pool:1000000,duration:10}];S.qualifiers.legacyEvents=[];Admissions5.install();`);
- run('Qualifiers.freeze(S.events[0])');
+ run('settleAdmissionsForTest(S.events[0])');
  assert.equal(run('S.events.find(e=>e.id===100).qualification.status'),'frozen'===run('S.events.find(e=>e.id===100).qualification.status')?'frozen':'complete',key+': '+run('S.events[0].qualification?.reason'));
  assert(run('validSave(S)'),key+' frozen save');
  for(let stage=0;stage<4;stage++){

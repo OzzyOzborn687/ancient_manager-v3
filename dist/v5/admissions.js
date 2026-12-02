@@ -117,14 +117,21 @@ const Admissions5={
   const rows=this.rows(e),available=rows.filter(r=>r.busy===null&&(!rule.inviteRegion||this.members(rule.inviteRegion,S.teams[r.team])));
   // Reserve the exact published regional quotas before selecting direct invites.
   const residual=group=>rows.filter(r=>r.busy===null&&this.members(group,S.teams[r.team])).length;
-  const invited=rule.season104?EPT104.invites(rule,rows,e):rule.mandatory||rule.version104===1?this.selectInvites(rule,rows):[];
+  const allocation=rule.topSixEPT?EPT104.allocate(e,rows):null;
+  const invited=allocation?allocation.invited:rule.season104?EPT104.invites(rule,rows,e):rule.mandatory||rule.version104===1?this.selectInvites(rule,rows):[];
+  if(allocation){
+   rule.quotas=allocation.quotas;
+   q.eptReplacements=allocation.replacements;
+  }
   for(const r of available){
    if(rule.season104||invited.length===rule.direct)break;
    const groupOK=Object.entries(rule.quotas).every(([group,quota])=>['GLOBAL','DIV2'].includes(group)||residual(group)-[...invited,r].filter(v=>this.members(group,S.teams[v.team])).length>=quota);
    if(groupOK)invited.push({...r,reason:'season-top',text:'Регион '+(r.region==='EU'?'WEU':r.region)+' · место '+r.regionalRank});
   }
   Object.assign(q,{snapshotDay:S.day,eventDay:e.day,fieldSize:rule.field,rows,invited,rules:{invites:rule.direct,listLead:ADMISSION_RULES5.confirmationDays},regionalEvents:{},player:{team:S.club,index:rows.find(r=>r.team===S.club)?.index??0,invited:invited.some(r=>r.team===S.club)}});
-  if(invited.length!==rule.direct){q.status='blocked';q.reason='Недостаточно свободных реальных клубов при сохранении региональных квот.';return q;}
+  if(invited.length!==rule.direct||allocation?.reason){
+   q.status='blocked';q.reason=allocation?.reason||'Недостаточно свободных реальных клубов при сохранении региональных квот.';return q;
+  }
   q.status='frozen';
   try{
    // Saved pre-5.0 A qualifications may retain historical regional/Division 2 paths.
@@ -139,7 +146,8 @@ const Admissions5={
   const q=parent.qualification,used=new Set(q.invited.map(r=>r.team));
   const children=Object.values(q.regionalEvents).map(id=>S.events.find(e=>e.id===id));
   for(const child of children)for(const id of group==='GLOBAL'?child.inviteWinners||[]:child.entrants)used.add(id);
-  let candidates=q.rows.filter(r=>!used.has(r.team)&&this.members(group,S.teams[r.team])&&(!q.policy.season104||roster(S.teams[r.team]).length>=5)&&!Qualifiers.busy(parent,r.team));
+  let candidates=q.rows.filter(r=>!used.has(r.team)&&this.members(group,S.teams[r.team])&&
+   (q.eptSnapshot?!EPT104.unavailable(r,q.eptSnapshot):(!q.policy.season104||roster(S.teams[r.team]).length>=5)&&!Qualifiers.busy(parent,r.team)));
   const max=q.policy.season104?16:group==='DIV2'?Math.min(8,Math.max(quota,candidates.length-6)):Math.max(8,quota*2);
   if(group==='DIV2'){
    const pool=q.rows.filter(r=>!used.has(r.team)&&!Qualifiers.busy(parent,r.team)),selected=[];

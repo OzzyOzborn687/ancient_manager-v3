@@ -102,7 +102,7 @@ async function runRegional(club, size) {
   run(`
     fresh();
     S.calendar21.installedDay=99999;
-    parent105={id:900,name:'DreamLeague 105A',series:'DREAMLEAGUE',day:60,pool:1e6,duration:7};
+    parent105={id:900,name:'PGL Wallachia 105A',series:'PGL WALLACHIA',day:60,pool:1e6,duration:7};
     S.events=[parent105];Admissions5.install();
     S.day=parent105.day;
     for(const t of S.teams.filter(t=>Qualifiers.region(t)==='CN'))t.homeRegion='EU';

@@ -14,7 +14,7 @@ run(`
 function fixedFixture105(day=60){
  fresh();
  S.calendar21.installedDay=99999;
- const event={id:900,name:'DreamLeague calendar test',series:'DREAMLEAGUE',day,duration:7,pool:1e6,
+ const event={id:900,name:'PGL Wallachia calendar test',series:'PGL WALLACHIA',day,duration:7,pool:1e6,
   baselineKey21:'test-calendar-qualification',plannedDay21:day,plannedDuration21:7};
  S.events=[event];Admissions5.install();
  return event;
