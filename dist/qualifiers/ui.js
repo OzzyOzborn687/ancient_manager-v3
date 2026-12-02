@@ -15,7 +15,9 @@ function qualifierCard(parent,compact=false){
  const q=parent.qualification,invite=q.invited?.find(v=>v.team===S.club);
  const child=S.events.find(e=>e.qualifierFor===parent.id&&e.entrants?.includes(S.club));
  let title='Приглашения ещё не объявлены',detail='Объявление '+date(parent.day-QUALIFIERS.snapshotLead)+'.',action=btn('Квалификации →','openQualifiers('+parent.id+')');
- if(q.status==='blocked'){
+ if(parent.cancelled105){
+  title='Турнир отменён';detail=parent.cancelled105.reason;
+ }else if(q.status==='blocked'){
   title='Квалификация требует внимания';detail=q.reason;
  }else if(invite){title='Ваш клуб приглашён на турнир';detail=invite.text+'. Квалификации пропускаются.';}
  else if(child){

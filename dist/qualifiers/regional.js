@@ -123,13 +123,14 @@ Qualifiers.finishRegional=function(a,withdrawn=false){
  const e=S.events.find(e=>e.id===a.event);if(!e||e.done)return;
  const parent=S.events.find(p=>p.id===e.qualifierFor);if(!parent)throw Error('Основной турнир квалификации отсутствует');
  const order=[...a.entrants].sort((x,y)=>(a.placements[x]||9)-(a.placements[y]||9)||a.seeds[y]-a.seeds[x]||x-y);
- const winners=order.filter(id=>!withdrawn||id!==S.club).slice(0,e.quota),C=QUALIFIERS.regional;
+ const withdrawnClub=e.withdrawnClub105??(withdrawn?S.club:null);
+ const winners=order.filter(id=>id!==withdrawnClub).slice(0,e.quota),C=QUALIFIERS.regional;
  Object.assign(e,{done:true,place:a.placements[S.club]??null,champion:a.schedule.at(-1).w,placements6:{...a.placements},
   schedule6:structuredClone(a.schedule),seeds6:{...a.seeds},gsl6:a.gsl,completedDay20:S.day,inviteWinners:winners,reward:0,
-  fatigue26:structuredClone(a.fatigue26||{groups:{},charged:{}}),withdrawnClub:withdrawn?S.club:undefined,
-  skipRequestedV12:false,skippedV12:withdrawn});
+  fatigue26:structuredClone(a.fatigue26||{groups:{},charged:{}}),withdrawnClub:withdrawnClub??undefined,
+  skipRequestedV12:false,skippedV12:withdrawnClub!==null});
  for(const id of a.entrants){
-  const place=a.placements[id]||9,prize=withdrawn&&id===S.club?0:Math.round(e.pool*(C.prizeShares[place]||0));
+  const place=a.placements[id]||9,prize=id===withdrawnClub?0:Math.round(e.pool*(C.prizeShares[place]||0));
   if(prize)pay13(id,prize,e.name+' · '+placeLabel(place));
   if(id===S.club){e.reward=prize;S.prizes+=prize;}
   clubState13(S.teams[id]).seasonPoints+=Math.round(C.mainWinPoints*C.pointsScale/place);
@@ -137,7 +138,8 @@ Qualifiers.finishRegional=function(a,withdrawn=false){
  }
  if(S.active===a){S.active=null;S.pendingSkipV12=null;selectedBracket=e.id;}
  e.regionalState=null;this.sceneResult(e);this.complete(parent);
- log(e.name+' завершена. '+winners.map(id=>S.teams[id].name).join(', ')+' получают инвайт на '+parent.name+'.');
+ log(parent.cancelled105?e.name+' · результаты сохранены. Основной турнир отменён.':
+  e.name+' завершена. '+winners.map(id=>S.teams[id].name).join(', ')+' получают инвайт на '+parent.name+'.');
 };
 finishEvent6=function(a){
  if(Qualifiers.isRegional(S.events.find(e=>e.id===a.event))){Qualifiers.finishRegional(a);save();go('bracket');return;}
@@ -150,12 +152,21 @@ finalizeSkipped12=function(a){
 Qualifiers.backgroundRegionals=function(){
  if(this.backgroundBusy)return;this.backgroundBusy=true;
  try{for(const e of [...S.events]){
-  if(!this.isRegional(e)||e.done||e.id===S.active?.event||e.background51||e.entrants.includes(S.club)||e.day>S.day)continue;
+  if(!this.isRegional(e)||e.done||e.cancelled105||e.id===S.active?.event||e.background51||
+     e.withdrawnClub105!==S.club&&e.entrants.includes(S.club)||e.day>S.day)continue;
   const a=this.regionalState(e);let safety=0;
   while(safety++<100){
    if(a.cursor>=a.schedule.length){if(phaseNext6(a))continue;this.finishRegional(a);break;}
    const n=a.schedule[a.cursor];if(n.day13>S.day)break;
-   if(!n.score)recordNode6(a,n,this.fastRegionalSeries(a,n));a.cursor++;
+   if(!n.score){
+    const pair=n.pair.map(ref=>resolve6(a,ref)),out=pair.indexOf(e.withdrawnClub105);
+    if(e.withdrawnClub105!==undefined&&out>=0){
+     n.forfeitV12=e.withdrawnClub105;
+     const need=Math.floor(n.bo/2)+1;
+     recordNode6(a,n,out===0?'0:'+need:need+':0');
+    }else recordNode6(a,n,this.fastRegionalSeries(a,n));
+   }
+   a.cursor++;
   }
  }}finally{this.backgroundBusy=false;}
 };

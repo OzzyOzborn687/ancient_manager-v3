@@ -91,7 +91,7 @@ Qualifiers.update=function(){
  if(!S.qualifiers)return;
  this.decay();
  for(const e of S.events){
-  if(e.done||e.id===S.active?.event||!this.supports(e)||!e.qualification)continue;
+  if(e.done||e.cancelled105||e.id===S.active?.event||!this.supports(e)||!e.qualification)continue;
   if(e.qualification.status==='pending'&&S.day>=e.day-QUALIFIERS.snapshotLead)this.freeze(e);
   if(e.qualification.status==='frozen'&&S.day>=e.day-e.qualification.rules.listLead)this.complete(e);
  }

@@ -92,7 +92,7 @@ const Admissions5={
   if(!S?.v5?.sceneReady||this.installing||Scene5.loading||Scene5.installing)return;
   this.installing=true;
   try{this.migrateAdmissions();this.restoreMandatory();LegacyAdmissions5.repairFuture();for(const e of S.events){
-   if(Qualifiers.isRegional(e)||e.done||e.background51||e.id===S.active?.event)continue;
+   if(Qualifiers.isRegional(e)||e.done||e.cancelled105||e.background51||e.id===S.active?.event)continue;
    if(isTI(e)&&e.qualified13&&(e.festivalInvitation||S.tiRecovery?.day===e.day&&['exact','restart'].includes(S.tiRecovery.mode))){
     if(e.qualification?.majorVersion===5){const children=new Set(Object.values(e.qualification.regionalEvents||{}));e.legacyQualification5=e.qualification;delete e.qualification;S.events=S.events.filter(c=>!children.has(c.id)||c.done||c.id===S.active?.event);}
     e.formatKey6='ti';continue;
@@ -113,7 +113,7 @@ const Admissions5={
  freeze(e){
   const q=e.qualification;if(q.status!=='pending')return q;
   const rule=q.policy;
-  e.originalDay13??=e.day;e.day=Math.max(e.day,S.day+QUALIFIERS.snapshotLead);
+  if((typeof Calendar105==='undefined'||!Calendar105.fixed(e))){e.originalDay13??=e.day;e.day=Math.max(e.day,S.day+QUALIFIERS.snapshotLead);}
   const rows=this.rows(e),available=rows.filter(r=>r.busy===null&&(!rule.inviteRegion||this.members(rule.inviteRegion,S.teams[r.team])));
   // Reserve the exact published regional quotas before selecting direct invites.
   const residual=group=>rows.filter(r=>r.busy===null&&this.members(group,S.teams[r.team])).length;
@@ -151,7 +151,7 @@ const Admissions5={
    candidates=selected;
   }else candidates=candidates.slice(0,Math.min(16,max));
   if(candidates.length<quota)throw Error('Отбор '+group+': недостаточно свободных реальных клубов. Квота не передана другому региону.');
-  if(group==='GLOBAL'){parent.day=Math.max(parent.day,S.day+QUALIFIERS.listLead+Math.ceil(candidates.length/2)+3);q.eventDay=parent.day;}
+  if(group==='GLOBAL'&&(typeof Calendar105==='undefined'||!Calendar105.fixed(parent))){parent.day=Math.max(parent.day,S.day+QUALIFIERS.listLead+Math.ceil(candidates.length/2)+3);q.eventDay=parent.day;}
   const own=candidates.some(r=>r.team===S.club),day=Qualifiers.regionalWindow(parent,own);
   if(day===null)throw Error('Не найдено окно отбора '+group+'.');
   const id=Math.max(...S.events.map(e=>e.id))+1;
