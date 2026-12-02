@@ -39,6 +39,10 @@ async function applyTIRewind(source=null,options={}){
   }
  }
  S.tiRecovery={request:TI_REWIND,mode:exact?'exact':'restart',day:targetDay,fromDay:original.day};delete S.tiRecoveryError;
+ if(!exact&&S.day<original.day&&typeof SceneTiers106!=='undefined'){
+  delete S.tiers106;
+  SceneTiers106.install();
+ }
  if(typeof resetSponsorsAfterRewind4A==='function')resetSponsorsAfterRewind4A();
  if(typeof resetPreparationAfterRewind4==='function')resetPreparationAfterRewind4();
  pauseLive4(false);selectedBracket=null;lastAuto='';
