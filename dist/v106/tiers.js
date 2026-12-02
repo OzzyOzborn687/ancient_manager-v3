@@ -11,6 +11,7 @@ const SceneTiers106 = {
  placementPoints:[0,180,126,100,90,72,65,58,50,36,32,28,24,18,16,14,12],
  competitionWeight:{1:1,2:.7,3:.36},
  resultsLimit:8,
+ regionalFinalsBonus:30,
 
  quarter(day){
   const at=new Date(BASE_DATE_V1+day*86400000);
@@ -65,7 +66,7 @@ const SceneTiers106 = {
   const rows=S.teams.map(team=>{
    const seed=state?.seed[team.id];
    return {team,elo:this.elo(team),ept:(seed?.ept||0)*this.eptRate*seedWeight,
-    starting:(seed?.strength||0)*seedWeight,tournaments:[],qualifiers:[]};
+    starting:(seed?.strength||0)*seedWeight,tournaments:[],qualifiers:[],regionalFinals:[]};
   });
   for(const e of S.events){
    if(!e.done||e.cancelled105||e.recoveryOmittedTI||e.walkover5)continue;
@@ -89,15 +90,24 @@ const SceneTiers106 = {
    for(const [id,place] of Object.entries(e.placements6||{})){
     const row=rows[id];
     if(!row||!Number.isInteger(place)||place<1||this.withdrew(e,+id))continue;
-    row.tournaments.push(Math.round((this.placementPoints[place]??10)*tournamentWeight)*weight);
+    let points=Math.round((this.placementPoints[place]??10)*tournamentWeight);
+    if(e.regionalSeries106){
+     // Regional semifinals include the entire field in a four-club event.
+     const field=e.qualified13?.length??Object.keys(e.placements6).length;
+     points=place===1?65:place===2?45:place<=Math.floor(field/2)?24:8;
+     if(place<=2)row.regionalFinals.push(weight);
+    }
+    row.tournaments.push(points*weight);
     if(givesEpt)row.ept+=EPT104.points(place)*this.eptRate*weight;
    }
   }
   const best=values=>values.sort((a,b)=>b-a).slice(0,this.resultsLimit).reduce((sum,n)=>sum+n,0);
   const standings=rows.filter(row=>this.eligible(row.team)).map(row=>{
    const tournament=best(row.tournaments),qualifier=best(row.qualifiers);
-   return {team:row.team,elo:row.elo,ept:row.ept,starting:row.starting,tournament,qualifier,
-    score:row.ept+row.starting+tournament+qualifier,region:Qualifiers.region(row.team)};
+   const secondFinal=row.regionalFinals.sort((a,b)=>b-a)[1]??0;
+   const consistency=this.regionalFinalsBonus*secondFinal;
+   return {team:row.team,elo:row.elo,ept:row.ept,starting:row.starting,tournament,qualifier,consistency,
+    score:row.ept+row.starting+tournament+qualifier+consistency,region:Qualifiers.region(row.team)};
   }).sort((a,b)=>b.score-a.score||b.elo-a.elo||a.team.id-b.team.id);
   const byRegion={};
   return standings.map((row,index)=>{
@@ -139,12 +149,12 @@ const SceneTiers106 = {
   const rows=this.standings();
   return '<section class="panel"><h2>Рейтинг сцены</h2><p>Следующий пересмотр тиров '+esc(date(this.nextReviewDay()))+'.</p>'+
    '<div class="table-wrap"><table><thead><tr><th>Место</th><th>Клуб</th><th>Тир</th><th>Регион</th>'+
-   '<th>Очки сцены</th><th>За EPT</th><th>За турниры</th><th>За отборы</th><th>Стартовые</th></tr></thead><tbody>'+
+   '<th>Очки сцены</th><th>За EPT</th><th>За турниры</th><th>За два региональных финала</th><th>За отборы</th><th>Стартовые</th></tr></thead><tbody>'+
    rows.map(r=>'<tr><td>'+r.rank+'</td><td>'+btn(esc(r.team.name),'openClubProfile('+r.team.id+')')+'</td><td>Tier '+
     r.team.tier+'</td><td>'+esc(r.region)+' · '+r.regionalRank+'</td>'+
-    [r.score,r.ept,r.tournament,r.qualifier,r.starting].map(n=>'<td>'+Math.round(n)+'</td>').join('')+'</tr>').join('')+
+    [r.score,r.ept,r.tournament,r.consistency,r.qualifier,r.starting].map(n=>'<td>'+Math.round(n)+'</td>').join('')+'</tr>').join('')+
    '</tbody></table></div><details><summary>Как меняется тир</summary><p>Пересмотр проходит 1 января, апреля, июля и октября. Вход в Tier 1 с 16-го места или выше. Понижение из Tier 1 ниже 20-го места. Вход в Tier 2 с 40-го места или выше. Понижение из Tier 2 ниже 44-го места.</p>'+
-   '<p>Каждые 100 EPT дают 5 очков сцены. Учитываются лучшие 8 турниров и 8 отборов за 365 игровых дней. Вес результатов постепенно снижается после 182 дней.</p></details></section>';
+   '<p>Каждые 100 EPT дают 5 очков сцены. Учитываются лучшие 8 турниров и 8 отборов за 365 игровых дней. Вес результатов постепенно снижается после 182 дней.</p><p>Региональный чемпион получает 65 очков сцены, финалист — 45. Остальные места в верхней половине дают 24, остальные участники получают 8. Два финала за 365 дней дают до 30 дополнительных очков. Их вес зависит от давности второго по свежести финала.</p></details></section>';
  },
  valid(x){
   const state=x.tiers106;
