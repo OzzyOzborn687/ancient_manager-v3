@@ -80,8 +80,27 @@ const Interface9={
    '<nav class="m7-tabs v9-local-tabs" aria-label="Разделы трансферного рынка">'+[['market','Рынок'],['watchlist','Избранное'],['deals','Переговоры'],['sales','Мои продажи']].map(([k,label])=>'<button aria-pressed="'+(ui.tab===k)+'" onclick="MarketUI7.setTab(\''+k+'\')">'+label+(k==='deals'?' / '+active.length:'')+'</button>').join('')+'</nav>'+ui.filters()+'<div class="v9-market-body"><div class="m7-main">'+(ui.tab==='deals'?ui.deals():ui.tab==='sales'?ui.sales()+ui.board(players):ui.board(players))+'</div>'+ui.dossier(selected)+'</div></div>';
  },
  calendar(){
-  const done=this.calendarTab==='completed',events=S.events.filter(e=>!e.background51&&!!e.done===done).slice().sort((a,b)=>done?b.day-a.day:a.day-b.day);
-  return this.titleBlock('SEASON CALENDAR / '+esc(my().name),'Турниры','',btn('Поручить ближайший турнир тренеру','autoTournament13()',false,!!busy13||!!S.practice13))+'<nav class="v9-local-tabs">'+btn('Ближайшие',"Interface9.calendarTab='upcoming';render()",!done)+btn('Завершённые',"Interface9.calendarTab='completed';render()",done)+'</nav><div class="v9-calendar">'+events.map(e=>'<article class="v9-calendar-event"><div class="v9-event-date"><small>'+esc(date(e.day))+'</small><b>'+Math.max(0,e.day-S.day)+'</b><span>'+(e.done?'ЗАВЕРШЁН':S.active?.event!==e.id&&Background51.admissionBlocked(e)?'ДОПУСК ЗАБЛОКИРОВАН':'ДНЕЙ ДО СТАРТА')+'</span></div><div><small>'+esc(e.series||'DOTA 2')+' / '+esc(e.venue||'Турнирная сцена')+'</small><h2>'+esc(e.name)+'</h2><p>'+(e.done?'Чемпион: '+esc(S.teams[e.champion]?.name||'Не определён'):'Призовой фонд '+cash(e.pool||0))+'</p></div><div class="actions">'+btn('Сетка и результаты','showBracket('+e.id+')',true)+btn('Квалификации',"selectedQualifierEvent="+e.id+";go('qualifiers')")+'</div></article>').join('')+'</div>';
+  const done=this.calendarTab==='completed';
+  const dateOf=e=>e.plannedDay21??e.day;
+  const events=S.events.filter(e=>Calendar105.terminal(e)===done)
+   .sort((a,b)=>done?dateOf(b)-dateOf(a):dateOf(a)-dateOf(b));
+  const card=e=>{
+   const official=dateOf(e),status=calendarStatus21(e);
+   const detail=e.cancelled105?.reason||(e.done?'Чемпион: '+(S.teams[e.champion]?.name||'Не определён'):'Призовой фонд '+cash(e.pool||0));
+   const played=e.actualStart105??(e.done?e.day:undefined);
+   const actual=played!==undefined||e.completedDay20!==undefined?
+    '<small>Фактические даты · '+[played,e.completedDay20].filter(Number.isInteger).map(d=>esc(date(d))).join(' — ')+'</small>':'';
+   const dates=esc(date(official))+' — '+esc(date(official+(e.plannedDuration21??e.duration??1)-1));
+   const result=e.cancelled105?'':btn('Сетка и результаты','showBracket('+e.id+')',true);
+   const parent=Calendar105.parent(e);
+   return '<article class="v9-calendar-event"><div class="v9-event-date"><small>'+dates+'</small><b>'+
+    Math.max(0,official-S.day)+'</b><span>'+esc(status.toUpperCase())+'</span></div><div><small>'+esc(e.series||'DOTA 2')+' / '+
+    esc(e.venue||'Турнирная сцена')+'</small><h2>'+esc(e.name)+'</h2><p>'+esc(detail)+'</p>'+actual+
+    '</div><div class="actions">'+result+(parent?.qualification?btn('Квалификации',"openQualifiers("+parent.id+")"):'')+'</div></article>';
+  };
+  return this.titleBlock('SEASON CALENDAR / '+esc(my().name),'Турниры','',btn('Поручить ближайший турнир тренеру','autoTournament13()',false,!!busy13||!!S.practice13))+
+   Calendar105.panel()+'<nav class="v9-local-tabs">'+btn('Ближайшие',"Interface9.calendarTab='upcoming';render()",!done)+
+   btn('Итоги',"Interface9.calendarTab='completed';render()",done)+'</nav><div class="v9-calendar">'+events.map(card).join('')+'</div>';
  },
  finance(){
   const income=Sponsor4A.weekly(S.club),out=wage()+Org10.weekly(),ledger=S.ledger||[],recent=ledger.slice(0,15);

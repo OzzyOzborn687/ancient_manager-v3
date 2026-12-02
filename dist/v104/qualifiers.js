@@ -32,16 +32,14 @@ const EPT104={
  invites(rule,rows,event){
   const byId=new Map(rows.map(row=>[row.team,row]));
   if(rule.fixed || (!rule.season104 && rule.direct===12)){
-   return this.blast.map(name=>{
-    const row=rows.find(r=>S.teams[r.team].name===name);
-    return {...row,reason:'fixed104',text:'Прямой инвайт BLAST'};
-   });
+   const fixed=this.blast.map(name=>rows.find(r=>S.teams[r.team].name===name));
+   return fixed.filter(Boolean).map(row=>({...row,reason:'fixed104',text:'Прямой инвайт BLAST'}));
   }
   // Keep enough eligible clubs in each region to award every reserved slot.
   const reserved=new Set();
   // On overlapping dates, honour the pre-announced BLAST list and DreamLeague priority.
   for(const other of S.events){
-   if(!event||other.id===event.id||other.done||other.qualifierFor!=null||!Qualifiers.overlap(event,other))continue;
+   if(!event||other.id===event.id||other.done||other.cancelled105||other.qualifierFor!=null||!Qualifiers.overlap(event,other))continue;
    if(other.qualification?.status!=='pending')continue;
    if(this.key(other)==='blast')for(const name of this.blast)reserved.add(S.teams.find(t=>t.name===name)?.id);
    if(this.key(other)==='dl' && !Object.keys(rule.quotas).length)
@@ -61,7 +59,7 @@ const EPT104={
   }
   return invites;
  },
- protected(e){return e.done||e.background51||S.active?.event===e.id||S.events.some(c=>c.qualifierFor===e.id&&QualifierCalendar91.started(c));},
+ protected(e){return e.done||e.cancelled105||e.background51||S.active?.event===e.id||S.events.some(c=>c.qualifierFor===e.id&&QualifierCalendar91.started(c));},
  install(){if(!S?.v5?.sceneReady)return;this.ensure();for(const e of [...S.events]){
   if(!this.key(e)||e.qualification?.policy?.season104||this.protected(e)||e.festivalInvitation||e.qualified13&&!e.qualification)continue;
   if(!e.qualification?.policy?.psgPath91 && e.qualification?.policy?.version104===1 && ['BLAST Slam VI','DreamLeague Season 30'].includes(e.name)){
@@ -76,7 +74,7 @@ const EPT104={
   e.qualification={qualVersion:1,majorVersion:5,status:'pending',mode:'edition-v104',policy};
   if(Object.keys(policy.quotas).length)this.plan(e);
  }},
- plan(e){const q=e.qualification;if(q.schedule91||!Object.keys(q.policy.quotas).length)return;
+ plan(e){const q=e.qualification;if((typeof Calendar105!=='undefined'&&Calendar105.fixed(e))||q.schedule91||!Object.keys(q.policy.quotas).length)return;
   // A single saved reservation. Repeated ticks/reloads cannot push the event forward.
   const main=Math.max(e.day,S.day+35),start=main-14;
   q.schedule91={version:2,own:false,qualifierDay:start,mainDay:main,qualifierDuration:8,plannedAt:S.day};e.day=main;
@@ -92,6 +90,6 @@ const migrateBefore104=migrate;migrate=function(...args){EPT104.install();const 
 const freezeBefore104=Admissions5.freeze;Admissions5.freeze=function(e,...args){if(e.qualification?.policy?.version104===1)EPT104.plan(e);return freezeBefore104.call(this,e,...args);};
 const finishBefore104=finishEvent6;finishEvent6=function(a,...args){const result=finishBefore104.call(this,a,...args),e=S.events.find(e=>e.id===a.event);if(e&&EPT104.award(e)){save();render();}return result;};
 const validBefore104=validSave;validSave=function(x){return validBefore104(x)&&EPT104.valid(x);};
-const ruleBefore104=UI5.rule;UI5.rule=function(e){if(e.qualification?.policy?.version104!==1)return ruleBefore104.call(this,e);const q=e.qualification,r=q.policy;return '<section class="panel q104"><span class="eyebrow">V10.4 BETA</span><h2>'+esc(r.label)+'</h2><p>'+esc(r.note)+'</p><div class="v5-quotas">'+Object.entries(r.quotas).map(([region,n])=>'<div><strong>'+n+'</strong><span>'+esc(Admissions5.groupName(region))+'</span></div>').join('')+'</div><p>'+(Object.keys(r.quotas).length?'Квалификации начинаются за 14 дней до турнира. До 16 участников — Double Elimination: BO3, финал за единственный слот BO5. При двух слотах проходят победители верхней и нижней сеток, без гранд-финала. ':'Все места распределяются по EPT.')+'</p></section>'+(!r.fixed?EPT104.view(r.direct):'');};
+const ruleBefore104=UI5.rule;UI5.rule=function(e){if(e.qualification?.policy?.version104!==1)return ruleBefore104.call(this,e);const q=e.qualification,r=q.policy;return '<section class="panel q104"><span class="eyebrow">V10.4 BETA</span><h2>'+esc(r.label)+'</h2><p>'+esc(r.note)+'</p><div class="v5-quotas">'+Object.entries(r.quotas).map(([region,n])=>'<div><strong>'+n+'</strong><span>'+esc(Admissions5.groupName(region))+'</span></div>').join('')+'</div><p>'+(Object.keys(r.quotas).length?((typeof Calendar105!=='undefined'&&Calendar105.fixed(e))?'Окно квалификаций открывается '+date(Calendar105.qualifierDay(e))+'. Полный состав нужен к '+date(e.plannedDay21)+'. ':'Квалификации начинаются за 14 дней до турнира. ')+'До 16 участников — Double Elimination: BO3, финал за единственный слот BO5. При двух слотах проходят победители верхней и нижней сеток, без гранд-финала. ':'Все места распределяются по EPT.')+'</p></section>'+(!r.fixed?EPT104.view(r.direct):'');};
 // A skipped event is completed through another engine entry point.
 const skipBefore104=finalizeSkipped12;finalizeSkipped12=function(a,...args){const result=skipBefore104.call(this,a,...args),e=S.events.find(e=>e.id===a.event);if(e&&EPT104.award(e))save();return result;};
