@@ -1,0 +1,33 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {run}=require('./harness22.cjs')({modelVersion:8});
+assert(run('validSave(S)&&S.teams.filter(t=>t.regionalClub106).length===3'));
+assert(run('regionalClubs106.every(([name,tag,region,names,ratings])=>roster(S.teams.find(t=>t.name===name)).every(p=>p.skill===ratings[p.role]))'));
+run('var editions=S.events.filter(e=>e.regionalSeries106&&circuitYear(e.day)===2027), original=JSON.stringify(S);');
+assert.equal(run('editions.length'),12);
+for(const name of run('editions.map(e=>e.name)')){
+ run(`S=JSON.parse(original);var event=S.events.find(e=>e.name===${JSON.stringify(name)});S.events=[event];S.calendar21.installedDay=99999;S.day=event.day-7;inviteRegional106();`);
+ assert(run('event.qualified13.length===regionalSeries106.find(s=>s.name===event.regionalSeries106).size&&event.qualified13.every(id=>S.teams[id].tier>1&&Qualifiers.region(S.teams[id])===regionalSeries106.find(s=>s.name===event.regionalSeries106).region)'));
+ run('var field=JSON.stringify(event.qualified13);S.teams[event.qualified13[0]].tier=1;S=decodePacket(makePacket(S,"Турнир")).state;migrate();event=S.events.find(e=>e.regionalSeries106);');
+ assert(run('field===JSON.stringify(event.qualified13)'));
+ run('S.day=event.day;Background51.queue(event);Background51.create(event);var a=event.background51.state;for(const n of a.schedule)recordNodeBase13(a,n,"2:0");a.cursor=a.schedule.length;phaseNext6(a);for(const n of a.schedule.slice(a.cursor))recordNodeBase13(a,n,n.championship?"3:0":"2:0");a.cursor=a.schedule.length;var winner=a.schedule.at(-1).w,budget=funds13(winner);Background51.finish(event);');
+ assert(run('event.done&&event.champion===winner&&event.placements6[winner]===1&&funds13(winner)>budget&&SceneTiers106.standings().find(r=>r.team.id===winner).tournament>0&&validSave(S)'));
+}
+run('S=JSON.parse(original);var home=S.events.find(e=>e.regionalSeries106);S.events=[home];S.calendar21.installedDay=99999;S.day=home.day-7;inviteRegional106();fresh(home.qualified13[0]);home=S.events.find(e=>e.regionalSeries106);S.events=[home];S.calendar21.installedDay=99999;S.day=home.day-7;inviteRegional106();S.day=home.day;startEvent();');
+assert(run('S.active?.event===home.id&&S.active.entrants.includes(S.club)&&validSave(S)'));
+console.log('PASS all twelve regional editions, frozen invitations, save/load, player entry, groups, playoffs, prizes and scene points');
+run('fresh(53);');
+assert(run('my().name==="Northstar Union"&&S.budget===350000&&validSave(S)'));
+run(`S=JSON.parse(original);var scarce=S.events.find(e=>e.regionalSeries106);
+ S.events=[scarce];S.calendar21.installedDay=99999;S.day=scarce.day-7;
+ for(const t of S.teams.filter(t=>Qualifiers.region(t)==="NA"))t.tier=1;
+ inviteRegional106();`);
+assert(run('!scarce.qualified13&&!scarce.cancelled105'));
+run('S.day=scarce.day;inviteRegional106();');
+assert(run('scarce.cancelled105&&!scarce.done&&validSave(S)'));
+run('S=JSON.parse(original);S.day=dayFrom21(2029,"01-01");ensureTournamentCalendar();ensureTournamentCalendar();');
+assert(run('S.events.filter(e=>e.regionalSeries106&&circuitYear(e.day)===2029).length===12&&new Set(S.events.map(e=>e.id)).size===S.events.length'));
+const legacy=require('./harness22.cjs')({modelVersion:8,stopBefore:'v106/regional.js'});
+const old=legacy.run('JSON.stringify(makePacket(S,"V10.6 A"))');
+run('S=decodePacket('+JSON.stringify(old)+').state;migrate();migrate();');
+assert(run('S.teams.filter(t=>t.regionalClub106).length===3&&validSave(S)'));

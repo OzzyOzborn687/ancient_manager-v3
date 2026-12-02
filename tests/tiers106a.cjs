@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {run}=require('./harness22.cjs')({modelVersion:8});
 const evaluate=source=>JSON.parse(run('JSON.stringify('+source+')'));
 
-assert.deepEqual(evaluate('[1,2,3].map(tier=>S.teams.filter(t=>t.tier===tier).length)'),[16,24,12]);
+assert.deepEqual(evaluate('[1,2,3].map(tier=>S.teams.filter(t=>t.tier===tier).length)'),[16,24,15]);
 assert.equal(run('SceneTiers106.nextReviewDay()'),run('dayFrom21(2027,"01-01")'));
 assert(run('SceneTiers106.standings().some(r=>r.ept>0)&&validSave(S)'));
 assert(run('rankingView13().includes("Рейтинг сцены")&&window.clubProfileView9().includes("Региональное место".toLowerCase())'));

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const {run} = require('./harness22.cjs')({modelVersion:8});
 const saved = run('JSON.stringify(S)');
-const ids = run('S.events.map(e=>e.id)');
+const ids = run('S.events.filter(e=>e.qualification?.policy?.season104).map(e=>e.id)');
 for(const id of ids){
  run('S=JSON.parse('+JSON.stringify(saved)+');S.events=S.events.filter(e=>e.id==='+id+');var event=S.events[0];settleAdmissionsForTest(event);');
  assert(run('["complete","frozen"].includes(event.qualification.status)&&validSave(S)'),run('event.name'));
