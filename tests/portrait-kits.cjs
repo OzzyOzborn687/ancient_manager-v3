@@ -41,5 +41,5 @@ for (const [name,key,index] of [['Paparazi','paparazi',0],['xNova','xnova',1],['
  assert(run("(()=>{const p=S.players.find(p=>p.name==="+JSON.stringify(name)+"),id=S.teams.find(t=>t.psg91).id;const from=PortraitKits.lookup(p),to=PortraitKits.lookup({...p,team:id});return from.remastered&&to.remastered&&from.col===to.col&&from.col==="+index+"&&to.kit==='psg'&&photo20(p).endsWith('/remastered/"+key+".webp')})()"));
 }
 assert(run("photo20({name:'Paparazzi'})===photo20({name:'Paparazi'})&&photo20({name:'Eurus'})===photo20({name:'Paparazi'})"));
-assert(run("(()=>{const p=S.players.find(p=>p.name==='Abed'),id=S.teams.find(t=>t.psg91).id;return PortraitKits.lookup({...p,team:id})===null&&portrait20({...p,team:id}).includes('assets/players/abed.webp')})()"));
+assert(run("(()=>{const p=S.players.find(p=>p.name==='Abed'),id=S.teams.find(t=>t.psg91).id;return PortraitKits.lookup({...p,team:id}).layered&&portrait20({...p,team:id}).includes('club-shirts.webp')})()"));
 console.log('PASS: 30 slots, kit assets, unchanged face slot, executed Market7.sign, reveal/portrait/market, neutral and original fallback, read-only render.');

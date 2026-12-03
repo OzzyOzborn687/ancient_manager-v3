@@ -12,10 +12,16 @@ async function finish(img,badge,mark,h){
  return sharp(input).resize(W,h,{fit:'fill'}).png().toBuffer();
 }
 async function jersey(source,mark,badge,wide){
- const {data,width:w,height:h}=source,pixels=swatch(source,psg,wide,mark);
+ const {data,width:w,height:h,neckline}=source,pixels=swatch(source,psg,wide,mark);
+ // The remastered source knows the actual collar. Never recolor its head/skin
+ // or let the red panel stop at a flat edge through the neck.
+ if(neckline)for(let x=0;x<w;x++)for(let y=0;y<neckline[x];y++){
+  const i=(y*w+x)*4;
+  data.copy(pixels,i,i,i+4);
+ }
  // Hechter-inspired center stripe. Skin (including crossed arms) stays original.
  const top=Math.floor(h*(wide?.42:.647)),center=Math.round(w/2),half=Math.round(w*.09);
- for(let y=top;y<h;y++)for(let x=center-half-3;x<=center+half+3;x++){
+ for(let x=center-half-3;x<=center+half+3;x++)for(let y=neckline?Math.max(top,neckline[x]+Math.round(h*.015)):top;y<h;y++){
   const i=(y*w+x)*4,r=data[i],g=data[i+1],b=data[i+2];
   if(!data[i+3]||(r>=g+6&&g>=b+5&&r-b>15&&r>49))continue;
   // Preserve small shadows between fingers on the wide portraits.

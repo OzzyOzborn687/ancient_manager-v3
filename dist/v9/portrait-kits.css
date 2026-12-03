@@ -18,6 +18,7 @@
  left:calc(-100% * var(--kit-col));top:calc(-100% * var(--kit-row));
  transform:none;
 }
+.portrait20 .portrait-kit img[hidden],.m7-portrait .portrait-kit img[hidden]{display:none}
 .v9-player:hover .portrait20 .portrait-kit img{transform:none}
 .v9-player .portrait20:has(.portrait-kit){top:26px;bottom:89px}
 .v9-player:has(.portrait-kit) .v9-rating{z-index:3}

@@ -23,7 +23,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
     Market7.status=()=>({key:'listed'});Market7.wants=()=>false;
     let signed;try{signed=Market7.sign(id)}finally{Market7.status=status;Market7.wants=wants}
     const pick=PortraitKits.lookup(p);
-    return {signed,club:S.teams[p.team].name,kit:pick?.kit,template:!!pick?.template,keepsSlot:!before||pick.col===before.col&&pick.row===before.row};
+    return {signed,club:S.teams[p.team].name,kit:pick?.kit,template:!!pick?.template,keepsSlot:!before||(pick.layered?pick.slot===before.slot:pick.col===before.col&&pick.row===before.row)};
    },name);
    assert.deepEqual(result,{signed:true,club:'PSG',kit:'psg',template,keepsSlot:true});
    const cutout=tab.locator('.t52-cutout[data-kit="psg"]');
@@ -41,8 +41,25 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   await sign('xNova',false,262,2096);
   const noPhoto=await tab.evaluate(()=>S.players.find(p=>p.fiction&&!p.retired&&p.team===null&&!photo20(p)).name);
   await sign(noPhoto,true,262);
-  assert.equal(await tab.evaluate(()=>{const p=S.players.find(p=>p.name==='Abed');return PortraitKits.lookup({...p,team:S.club})===null&&portrait20({...p,team:S.club}).includes('assets/players/abed.webp')}),true);
+  await tab.evaluate(()=>{const id=S.teams.find(t=>t.psg91).id;fresh(id);go('squad');});
+  await sign('fy',false,262,1572);
+  await sign('Abed',false,262,1572);
+  assert.equal(await tab.evaluate(()=>{const p=S.players.find(p=>p.name==='Abed');return PortraitKits.lookup({...p,team:S.club}).layered&&portrait20({...p,team:S.club}).includes('club-shirts.webp')}),true);
+  await tab.evaluate(()=>go('squad'));
+  const active=await tab.evaluate(()=>S.players.find(p=>p.name==="fy").active);
+  await tab.getByRole("button",{name:active?"Основная пятёрка":"Резерв",exact:true}).click();
+  const fy=tab.locator('.portrait-kit[data-kit="psg"]:has(img[alt="fy"])').first();
+  await fy.scrollIntoViewIfNeeded();
+  const layers=await fy.locator('img').evaluateAll(async imgs=>Promise.all(imgs.map(async img=>{
+   await img.decode();
+   const s=getComputedStyle(img);return [img.naturalWidth,s.left,s.top,img.className];
+  })));
+  assert.equal(layers.length,2);
+  assert.equal(layers[0][0],2400);
+  assert.equal(layers[1][0],240);
+  assert.equal(layers[1][3],'kit-shirt');
+  if(process.env.KIT_SCREENSHOTS)await tab.screenshot({path:process.env.KIT_SCREENSHOTS+'/FY — состав PSG.png'});
   assert.deepEqual(errors,[]);
-  console.log('PASS: new empty $4m PSG career; two transfers receive PSG kit, approved face slot or anonymous template; transparent PNG and profile.');
+  console.log('PASS: new empty $4m PSG career; PSG kit applied to bespoke and roster-photo portraits; transparent PNG, profile, squad and silhouette fallback.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

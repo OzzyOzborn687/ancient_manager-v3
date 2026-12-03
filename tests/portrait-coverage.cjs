@@ -15,13 +15,14 @@ const {registry,aliases,players}=run(`({
   sprites:!PortraitKits.lookup(p)?.template&&PortraitKits.lookup(p)
    ? [...S.teams.map(t=>t.id),null].flatMap(team=>{
      const pick=PortraitKits.lookup({...p,team});
-     return [PortraitKits.sprite(pick),PortraitKits.sprite(pick,true)];
+     return pick ? [PortraitKits.sprite(pick),PortraitKits.sprite(pick,true)] : [];
     }) : []
  }))
 })`);
 
 const webpSizes=new Map();
 function localWebp(url){
+ url=url.split('?')[0];
  if(webpSizes.has(url))return webpSizes.get(url);
  assert.match(url,/^assets\/.+\.webp$/,'Unexpected local portrait ref '+url);
  const file=path.resolve(dist,url);
@@ -53,11 +54,23 @@ for(const src of Object.values(registry)){
  else localWebp(src);
 }
 
+const fallbackAudit=run(`(() => {
+ const players=S.players.filter(p=>photo20(p));
+ const destinations=S.teams.filter(t=>t.psg91||PortraitKits.clubs.has(nameKey4(t.name)));
+ return {clubs:destinations.length,players:players.length,missing:destinations.flatMap(t=>players.filter(p=>!PortraitKits.lookup({...p,team:t.id})).map(p=>p.name+' → '+t.name))};
+})()`);
+assert.equal(fallbackAudit.clubs,7);
+assert.deepEqual([...fallbackAudit.missing],[]);
 const report={sprite:[],local:[],remote:[],silhouette:[],missing:[],fictional:[],syntheticRegional:[]};
 for(const p of players){
  if(p.photo&&!/^https:\/\//.test(p.photo))localWebp(p.photo);
  for(const sprite of p.sprites){
   const [w,h]=localWebp(sprite.url), x=sprite.col*sprite.w, y=Math.round(sprite.row*262);
+  if(sprite.shirt){
+   const [sw,sh]=localWebp(sprite.shirt.url);
+   assert.equal(sw,sprite.w);
+   assert(sprite.shirt.row>=0&&(sprite.shirt.row+1)*sprite.h<=sh);
+  }
   assert(x>=0&&x+sprite.w<=w&&y>=0&&y+sprite.h<=h,`Out-of-range sprite for ${p.name}: ${JSON.stringify(sprite)}`);
  }
  const kind=p.syntheticRegional?'syntheticRegional':p.fictional?'fictional':

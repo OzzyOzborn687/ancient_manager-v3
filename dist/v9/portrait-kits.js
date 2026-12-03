@@ -22,17 +22,30 @@ const PortraitKits={
   const extra=p.fiction?-1:this.remastered.indexOf(key);
   if(extra>=0)return {kit,row:7,col:extra,remastered:true};
   const row=p.fiction?-1:this.rows.findIndex(c=>c.includes(key));
-  // A club silhouette is a last resort, never a replacement for an existing photograph.
-  if(row<0)return psg&&!photo20(p)?{kit:'psg',row:6,col:0,template:true}:null;
+  if(row<0){
+   if(kit==='neutral')return null;
+   const src=photo20(p);
+   if(!src&&psg)return {kit,row:6,col:0,template:true};
+   const stem=src?.match(/^assets\/players\/([a-z0-9-]+)\.webp$/)?.[1];
+   const slot=ClubKitFallbacks.names.indexOf(stem);
+   // Never replace a known photo with a silhouette if its head cutout is absent.
+   if(src&&slot<0)return null;
+   return {kit,layered:true,slot:slot<0?ClubKitFallbacks.names.length:slot,template:!src};
+  }
   return {kit,row,col:this.rows[row].indexOf(key)};
  },
  dimensions:Object.freeze({width:240,cropHeight:262,wideHeight:326,rows:5,cols:5}),
  atlas(kit){return 'assets/portrait-kits/v2/'+kit+'.webp';},
  sprite(pick,reveal=false){
   const d=this.dimensions;
+  if(pick.layered){
+   return {url:this.atlas('club-heads'),row:Math.floor(pick.slot/ClubKitFallbacks.cols),col:pick.slot%ClubKitFallbacks.cols,
+    w:d.width,h:d.cropHeight,cols:ClubKitFallbacks.cols,scale:ClubKitFallbacks.rows,
+    shirt:{url:this.atlas('club-shirts'),row:ClubKitFallbacks.kits.indexOf(pick.kit),scale:ClubKitFallbacks.kits.length}};
+  }
   if(pick.remastered){
    const row=pick.kit==='psg'?this.skyKitRows.length:this.skyKitRows.indexOf(pick.kit);
-   return {url:this.atlas('remastered'),row,col:pick.col,w:d.width,h:d.cropHeight,scale:this.skyKitRows.length+1,cols:this.remastered.length};
+   return {url:this.atlas('remastered')+'?v=2',row,col:pick.col,w:d.width,h:d.cropHeight,scale:this.skyKitRows.length+1,cols:this.remastered.length};
   }
   if(pick.kit==='psg'){
    const wide=reveal&&pick.row===0;
@@ -63,20 +76,22 @@ const PortraitKits={
   return loaded;
  },
  async png(pick){
-  const {url,w,h,row,col}=this.sprite(pick,true);
-  const atlas=await this.asset(url);
+  const {url,w,h,row,col,shirt}=this.sprite(pick,true);
+  const [atlas,jersey]=await Promise.all([this.asset(url),shirt&&this.asset(shirt.url)]);
   const x=w*col,y=Math.round(this.dimensions.cropHeight*row);
   const canvas=document.createElement('canvas');
   canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d');
   if(!ctx)throw new Error('Portrait rendering unavailable');
   ctx.drawImage(atlas,x,y,w,h,0,0,w,h);
+  if(jersey)ctx.drawImage(jersey,0,h*shirt.row,w,h,0,0,w,h);
   return canvas.toDataURL('image/png');
  },
  markup(p,large=false){
   const pick=this.lookup(p);
   if(!pick)return '';
   const sprite=this.sprite(pick);
-  return '<span class="portrait-kit" data-kit="'+pick.kit+'" style="--kit-col:'+sprite.col+';--kit-cols:'+(sprite.cols||this.dimensions.cols)+';--kit-row:'+sprite.row+';--kit-scale:'+sprite.scale+'"><img src="'+sprite.url+'" alt="'+esc(pick.template||nameKey4(p.name)==='asao'?'Силуэт '+p.name:p.name)+'" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="this.hidden=true;this.parentElement.hidden=true;this.parentElement.nextElementSibling?.removeAttribute(&quot;hidden&quot;)"></span>';
+  const shirt=sprite.shirt?'<img class="kit-shirt" style="--kit-col:0;--kit-cols:1;--kit-row:'+sprite.shirt.row+';--kit-scale:'+sprite.shirt.scale+'" src="'+sprite.shirt.url+'" alt="" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="this.hidden=true">':'';
+  return '<span class="portrait-kit" data-kit="'+pick.kit+'" style="--kit-col:'+sprite.col+';--kit-cols:'+(sprite.cols||this.dimensions.cols)+';--kit-row:'+sprite.row+';--kit-scale:'+sprite.scale+'"><img src="'+sprite.url+'" alt="'+esc(pick.template||nameKey4(p.name)==='asao'?'Силуэт '+p.name:p.name)+'" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="this.hidden=true;this.parentElement.hidden=true;this.parentElement.nextElementSibling?.removeAttribute(&quot;hidden&quot;)">'+shirt+'</span>';
  }
 };
