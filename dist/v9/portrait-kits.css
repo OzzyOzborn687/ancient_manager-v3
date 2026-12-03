@@ -1,0 +1,15 @@
+/* Clip the shared 5×5 atlas to one 2:3 card at every existing portrait size. */
+.portrait20 .portrait-kit,.m7-portrait .portrait-kit{
+ position:relative;display:block;align-self:flex-end;flex:none;
+ aspect-ratio:2/3;height:100%;max-width:100%;overflow:hidden;
+ z-index:1;bottom:auto;
+}
+.m7-portrait:has(.portrait-kit>img:not([hidden]))>.portrait-kit{display:block}
+.portrait20 .portrait-kit[hidden],.m7-portrait .portrait-kit[hidden]{display:none}
+.portrait20 .portrait-kit img,.m7-portrait .portrait-kit img{
+ display:block;position:absolute;max-width:none;max-height:none;
+ width:500%;height:500%;object-fit:fill;object-position:initial;
+ left:calc(-100% * var(--kit-col));top:calc(-100% * var(--kit-row));
+ transform:none;
+}
+.v9-player:hover .portrait20 .portrait-kit img{transform:none}
