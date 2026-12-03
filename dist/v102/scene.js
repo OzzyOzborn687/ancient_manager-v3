@@ -55,7 +55,10 @@ const Live102={
  price(p){if(p.team===null)return Math.round(value(p)*.15/1000)*1000;if(p.contract<=0)return 0;const ps=roster(S.teams[p.team]),key=p.active&&ps.slice().sort((a,b)=>b.skill-a.skill).slice(0,2).includes(p);return Math.round(value(p)*(key?1.55:!p.active?.9:1.15)*(p.contract<=90?.68:p.contract<=180?.85:1)/1000)*1000;},
  replacement(p,d=null){if(!p.active||p.team===null)return null;const mean=avg(roster(S.teams[p.team]).map(q=>q.skill));return S.players.filter(q=>q.id!==p.id&&!q.retired&&q.role===p.role&&(!q.active&&q.team===p.team||q.team===null&&q.skill<=mean+5&&!this.playerReason(q,p.team,this.wageOffer(q,p.team)))&&!this.claimed(q.id,d)).sort((a,b)=>Number(b.team===p.team)-Number(a.team===p.team)||b.skill-a.skill||a.id-b.id)[0]||null;},
  playerReason(p,id,salary){const move=this.relocation(p,id,salary);if(move)return move;const ps=roster(S.teams[id]);if(p.skill>avg(ps.map(q=>q.skill))+5)return 'Игрок предпочитает клуб более высокого спортивного уровня';if(typeof Morale104!=='undefined'&&Morale104.stance(p)==='loyal'&&salary<this.wageOffer(p,id))return 'Игрок доволен своим клубом и просит надбавку за переход';if(salary<p.salary*1.1)return 'Игрок требует более высокую зарплату';return '';},
- sellerReason(p,d){if(p.team===null)return '';if(p.team===S.club)return 'Продажа требует решения пользователя';if(this.busy(p.team))return 'Продавец участвует в турнире';const ps=roster(S.teams[p.team]),key=ps.slice().sort((a,b)=>b.skill-a.skill).slice(0,2).includes(p),wins=clubState13(S.teams[p.team]).lastResults.slice(-3);if(p.active&&p.morale>=60&&p.contract>120&&this.club(p.team).strategy!=='finance'&&!this.club(p.team).listed.includes(p.id))return 'Продавец рассчитывает на игрока основы';if(p.active&&key&&this.club(p.team).strategy==='titles'&&p.morale>=65&&p.contract>90)return 'Претендент на титул сохраняет ключевого игрока';if(p.active&&key&&wins.length===3&&wins.every(Boolean))return 'Продавец сохраняет лидера успешной пятёрки';if(p.active&&!this.replacement(p,d))return 'Продавцу не удалось найти замену';return '';},
+ // A new career opens a first-month negotiation window for the original Tidebound carry.
+ // This overrides the ordinary contracted-starter refusal, never the squad, finance or tournament checks.
+ startingSale(p){return p?.team!=null&&p.startingSale102===p.team&&S.day<30;},
+ sellerReason(p,d,{openingOffer=false}={}){if(p.team===null)return '';if(p.team===S.club)return 'Продажа требует решения пользователя';if(this.busy(p.team))return 'Продавец участвует в турнире';const ps=roster(S.teams[p.team]),key=ps.slice().sort((a,b)=>b.skill-a.skill).slice(0,2).includes(p),wins=clubState13(S.teams[p.team]).lastResults.slice(-3);if(p.active&&p.morale>=60&&p.contract>120&&this.club(p.team).strategy!=='finance'&&!this.club(p.team).listed.includes(p.id)&&!openingOffer)return 'Продавец рассчитывает на игрока основы';if(p.active&&key&&this.club(p.team).strategy==='titles'&&p.morale>=65&&p.contract>90)return 'Претендент на титул сохраняет ключевого игрока';if(p.active&&key&&wins.length===3&&wins.every(Boolean))return 'Продавец сохраняет лидера успешной пятёрки';if(p.active&&!this.replacement(p,d))return 'Продавцу не удалось найти замену';return '';},
  benefit(p,id,fee,salary){const old=roster(S.teams[id]).find(q=>q.role===p.role);if(!old)return -100;const mode=this.club(id).strategy,improvement=this.fit(p,id)-this.fit(old,id),saving=(old.salary-salary)*52/100000;
   return improvement+(mode==='finance'&&p.team!==S.club?saving:0)-(fee+Math.max(0,salary-old.salary)*52)/1000000-.45;
  },
@@ -135,11 +138,21 @@ const Live102={
 // Migration is additive: existing transfers, ratings and historical windows remain archived.
 function installLive102(){if(!S)return;Live102.store();for(const t of S.teams)if(t.id!==S.club)Live102.club(t.id);}
 const initBeforeLive102=init13;init13=function(...a){const r=initBeforeLive102(...a);installLive102();return r;};
-const freshBeforeLive102=fresh;fresh=function(...a){const r=freshBeforeLive102(...a);installLive102();Live102.repairFreeAgents();S.live102.fixed102a=true;save();return r;};
+const freshBeforeLive102=fresh;fresh=function(...a){const r=freshBeforeLive102(...a);installLive102();Live102.repairFreeAgents();
+ const shiro=S.players.find(p=>p.name==='Shiro'&&p.role===0&&S.teams[p.team]?.name==='Team Tidebound');
+ if(shiro)shiro.startingSale102=shiro.team;
+ S.live102.fixed102a=true;save();return r;};
 const migrateBeforeLive102=migrate;migrate=function(...a){Live102.repairFreeAgents();const r=migrateBeforeLive102(...a);installLive102();for(const p of [...S.players])if(p.contract<=-14)Live102.expiry(p);S.live102.fixed102a=true;return r;};
 const tickBeforeLive102=tick;tick=function(...a){const r=tickBeforeLive102(...a);Live102.tick();save();return r;};
 runReshuffleV1=()=>false;
-const statusBeforeLive102=Market7.status;Market7.status=function(p){const s=statusBeforeLive102.call(this,p);if(p?.team!=null&&p.team!==S.club&&s.key!=='keep'){const reason=Live102.sellerReason(p);if(reason)return {key:'keep',label:'Клуб сохраняет состав',reason};}return p?.team!=null&&p.team!==S.club&&s.key!=='keep'&&Live102.club(p.team).listed.includes(p.id)?{key:'listed',label:'Трансферный список',reason:'Клуб рассматривает продажу по своему плану'}:s;};
+const statusBeforeLive102=Market7.status;Market7.status=function(p){
+ const s=statusBeforeLive102.call(this,p);
+ if(p?.team==null||p.team===S.club||s.key==='keep')return s;
+ const openingOffer=Live102.startingSale(p),reason=Live102.sellerReason(p,null,{openingOffer});
+ if(reason)return {key:'keep',label:'Клуб сохраняет состав',reason};
+ if(Live102.club(p.team).listed.includes(p.id))return {key:'listed',label:'Трансферный список',reason:'Клуб рассматривает продажу по своему плану'};
+ return openingOffer&&s.key==='key'?{key:'available',label:'Готов обсуждать',reason:''}:s;
+};
 // Preserve already offered sales and human consent, retire the old independent weekly bidder.
 const saleTickBeforeLive102=Market7.saleTick;Market7.saleTick=function(...a){this.ensure().lastSalesDay=S.day;return saleTickBeforeLive102.apply(this,a);};
 const saleReasonBeforeLive102=Market7.saleReason;Market7.saleReason=function(d){return Live102.available(d.buyer)<0?'Покупатель должен сохранить финансовый резерв':saleReasonBeforeLive102.call(this,d);};

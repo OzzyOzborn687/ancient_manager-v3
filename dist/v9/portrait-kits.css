@@ -14,7 +14,7 @@
 .portrait20 .portrait-kit[hidden],.m7-portrait .portrait-kit[hidden]{display:none}
 .portrait20 .portrait-kit img,.m7-portrait .portrait-kit img{
  display:block;position:absolute;max-width:none;max-height:none;
- width:500%;height:calc(var(--kit-scale,6.24427481) * 100%);object-fit:fill;object-position:initial;
+ width:calc(var(--kit-cols,5) * 100%);height:calc(var(--kit-scale,6.24427481) * 100%);object-fit:fill;object-position:initial;
  left:calc(-100% * var(--kit-col));top:calc(-100% * var(--kit-row));
  transform:none;
 }

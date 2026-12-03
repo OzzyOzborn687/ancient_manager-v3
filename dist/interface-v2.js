@@ -37,7 +37,7 @@ bioGroup20('Players_(all)',[
 // These profiles are supported by their individual Liquipedia biographies.
 for(let nick of ['Lorenof','OmaR','elmisho','Malrine','Parker','Tailung','Collapse','fy','Paparazi','xNova','Xxs']){let b=BIO20[nameKey4(nick)];b.source='https://liquipedia.net/dota2/'+b.wiki;}
 bioGroup20('MidOne', [['MidOne','Nai Zheng','Yeik','Малайзия']]);
-const PHOTO_ALIAS20={'save-':'save','natsumi-':'natsumi','chira_junior':'chira-junior','not me':'not-me','y`':'y','ws`':'ws','no[o]ne-':'noone','davai lama':'davai-lama'};
+const PHOTO_ALIAS20={'paparazzi':'paparazi','eurus':'paparazi','save-':'save','natsumi-':'natsumi','chira_junior':'chira-junior','not me':'not-me','y`':'y','ws`':'ws','no[o]ne-':'noone','davai lama':'davai-lama'};
 function bio20(p){return !p.fiction?BIO20[nameKey4(p.name)]:null;}
 function photo20(p){let key=p.name.toLowerCase();return !p.fiction?PLAYER_PHOTOS_V2[PHOTO_ALIAS20[key]||key]:null;}
 function portrait20(p,large=false){let src=photo20(p);return `<span class="portrait20 ${large?'portrait-large20':''}">${src?`<img src="${esc(src)}" alt="${esc(p.name)}" ${large?'':'loading="lazy"'} referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">`:''}<span ${src?'hidden':''} class="portrait-placeholder20"><svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="32" r="20"/><path d="M12 110V92c0-23 17-37 38-37s38 14 38 37v18z"/></svg>${large?'<small>Фотография недоступна</small>':''}</span></span>`;}

@@ -68,7 +68,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert(crop.visible && Math.abs(crop.spriteWidth/crop.tileWidth-5)<.15);
   const fallback=await tab.evaluate(id=>{
    const p=S.players[id];p.team=null;
-   return {unattached:PortraitKits.lookup(p).kit,market:MarketUI7.photo(p).includes('neutral.webp'),other:portrait20(S.players.find(q=>q.name==='Paparazi')).includes('assets/players/paparazi.webp')};
+   return {unattached:PortraitKits.lookup(p).kit,market:MarketUI7.photo(p).includes('neutral.webp'),other:portrait20(S.players.find(q=>q.name==='Abed')).includes('assets/players/abed.webp')};
   },transfer.id);
   assert.deepEqual(fallback,{unattached:'neutral',market:true,other:true});
   assert.deepEqual(errors,[]);

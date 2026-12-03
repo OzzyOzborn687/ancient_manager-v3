@@ -33,7 +33,7 @@ async function neutralPsg(badge){
  const svg=Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="328" height="357" viewBox="0 0 328 357"><defs><linearGradient id="navy" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#273859"/><stop offset="1" stop-color="#101b35"/></linearGradient><linearGradient id="head" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#6a6f7a"/><stop offset="1" stop-color="#414755"/></linearGradient></defs><path fill="url(#navy)" d="M15 357v-35c0-42 15-76 48-93l60-23h82l60 23c33 17 48 51 48 93v35z"/><path d="M139 225h50v132h-50z" fill="#d0d5e0"/><path d="M143 225h42v132h-42z" fill="#ae1938"/><path fill="url(#head)" d="M105 98a59 63 0 1 1 118 0v25c0 23-10 47-30 65v22l-29 27-29-27v-22c-20-18-30-42-30-65z"/><path d="m129 218 35 23 35-23" fill="none" stroke="#65728d" stroke-width="3"/></svg>`);
  return finish(sharp(svg),badge,[222,261],H);
 }
-(async()=>{
+async function buildPsgKit(){
  assert(clubRoot&&wideRoot&&skyRoot,'Approved portrait directories are required');
  const rows=await Promise.all(teams.slice(0,5).map(k=>Promise.all(k[2].map(n=>readTile(path.join(clubRoot,k[1],n+'.png'))))));
  const tall=await Promise.all(teams[0][2].map(n=>readTile(path.join(wideRoot,n+'.png'))));
@@ -47,4 +47,6 @@ async function neutralPsg(badge){
  const out=path.resolve(__dirname,'../dist/assets/portrait-kits/v2/psg.webp');
  const r=await sharp({create:{width:5*W,height:7*H+TALL,channels:4,background:'#00000000'}}).composite(ops).webp({quality:80,alphaQuality:82,effort:5}).toFile(out);
  console.log('PSG atlas',r.size);
-})().catch(e=>{console.error(e);process.exitCode=1});
+}
+if(require.main===module)buildPsgKit().catch(e=>{console.error(e);process.exitCode=1});
+module.exports={psg,jersey};

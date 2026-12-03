@@ -96,6 +96,15 @@ const Scene5={
       if(busy){const p=this.replacement(t.id,data.role);S.v5.replacements.push({team:t.id,listed:data.name,player:p.id,reason:'overlapping-source-rosters'});}
       else this.realPlayer(data.name,data.role,t.id,data.rating).source5=d.source;
      }
+     // The game starts after xNova leaves Royal Bear; the dated source snapshot above is unchanged.
+     if(this.creating&&d.key==='royal-bear'){
+      const p=roster(t).find(p=>this.key(p.name)==='xnova');
+      if(p){
+       releasePlayerV1(p);
+       const substitute=this.replacement(t.id,p.role);
+       S.v5.replacements.push({team:t.id,listed:p.name,player:substitute.id,reason:'start-free-agent'});
+      }
+     }
      Object.assign(clubState13(t),{budget:1200000,coach:75,elo:1400+(avg(roster(t).map(p=>p.skill))-85)*18});
     }else if(this.creating)t.tier=d.tier;else t.tier??=d.tier;
    }

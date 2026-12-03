@@ -383,11 +383,11 @@
     {
       "name": "Paparazi",
       "key": "paparazi",
-      "file": "assets/players/paparazi.webp",
-      "source": "https://media.cyberscore.live/static/players/2026/8/aa293325-60d8-4680-810f-4adff9812ded.webp",
+      "file": "assets/players/remastered/paparazi.webp",
+      "source": "https://media.cyberscore.live/static/players/2025/6/0fe4bc3e-0e89-48e7-a6be-4b176975cbf6.webp",
       "profile": "https://cyberscore.live/en/players/paparazi/",
-      "width": 360,
-      "height": 360
+      "width": 240,
+      "height": 262
     },
     {
       "name": "plAnet",
@@ -642,13 +642,13 @@
       "height": 360
     },
     {
-      "name": "Xxs",
+      "name": "XXS",
       "key": "xxs",
-      "file": "assets/players/xxs.webp",
-      "source": "https://media.cyberscore.live/static/players/2026/8/2203676b-f861-43a7-a5ee-f23ef0d5fdee.webp",
+      "file": "assets/players/remastered/xxs.webp",
+      "source": "https://media.cyberscore.live/static/players/2026/8/2203676b-f861-43a5-a5ee-f23ef0d5fdee.webp",
       "profile": "https://cyberscore.live/en/players/xxs/",
-      "width": 360,
-      "height": 360
+      "width": 240,
+      "height": 262
     },
     {
       "name": "y`",
@@ -694,6 +694,105 @@
       "profile": "https://cyberscore.live/en/players/zeal/",
       "width": 302,
       "height": 440
+    },
+    {
+      "name": "23savage",
+      "key": "23savage",
+      "file": "assets/players/23savage.webp",
+      "source": "https://media.cyberscore.live/static/players/2025/10/d8f1fd39-0998-4d1a-a6e9-9f630d0a6d5a.webp",
+      "profile": "https://cyberscore.live/en/players/",
+      "width": 303,
+      "height": 360
+    },
+    {
+      "name": "bottega",
+      "key": "bottega",
+      "file": "assets/players/bottega.webp",
+      "source": "https://media.cyberscore.live/static/players/2025/8/23f6d6f9-2e7c-47e6-b8a9-76f0fa3eb9c2.webp",
+      "profile": "https://cyberscore.live/en/players/",
+      "width": 221,
+      "height": 360
+    },
+    {
+      "name": "fbz",
+      "key": "fbz",
+      "file": "assets/players/fbz.webp",
+      "source": "https://media.cyberscore.live/static/players/2025/6/e77c91f3-8586-4cd7-ad0b-7597044e92f9.webp",
+      "profile": "https://cyberscore.live/en/players/",
+      "width": 265,
+      "height": 360
+    },
+    {
+      "name": "fcr",
+      "key": "fcr",
+      "file": "assets/players/fcr.webp",
+      "source": "https://media.cyberscore.live/static/players/2025/6/45c67419-5627-4bba-a04b-3a9e70de6270.webp",
+      "profile": "https://cyberscore.live/en/players/",
+      "width": 183,
+      "height": 360
+    },
+    {
+      "name": "inyourdream",
+      "key": "inyourdream",
+      "file": "assets/players/inyourdream.webp",
+      "source": "https://media.cyberscore.live/static/players/2025/6/36103155-aec5-49d9-908c-6ee4ba22e9fb.webp",
+      "profile": "https://cyberscore.live/en/players/",
+      "width": 350,
+      "height": 360
+    },
+    {
+      "name": "kj",
+      "key": "kj",
+      "file": "assets/players/kj.webp",
+      "source": "https://media.cyberscore.live/static/players/2026/8/e49db3d7-7667-454c-8bb5-c23077d14630.webp",
+      "profile": "https://cyberscore.live/en/players/",
+      "width": 360,
+      "height": 360
+    },
+    {
+      "name": "midone",
+      "key": "midone",
+      "file": "assets/players/midone.webp",
+      "source": "https://media.cyberscore.live/static/players/2025/6/ce42fc0d-9980-4fac-86fa-4987a769754c.webp",
+      "profile": "https://cyberscore.live/en/players/",
+      "width": 239,
+      "height": 360
+    },
+    {
+      "name": "oli",
+      "key": "oli",
+      "file": "assets/players/oli.webp",
+      "source": "https://media.cyberscore.live/static/players/2025/6/b1393fe0-295e-46a8-8350-d1ac4223c70a.webp",
+      "profile": "https://cyberscore.live/en/players/",
+      "width": 355,
+      "height": 360
+    },
+    {
+      "name": "q",
+      "key": "q",
+      "file": "assets/players/q.webp",
+      "source": "https://media.cyberscore.live/static/players/2026/8/965b834a-bdb6-46d9-887b-243c253a534a.webp",
+      "profile": "https://cyberscore.live/en/players/",
+      "width": 322,
+      "height": 360
+    },
+    {
+      "name": "Parker",
+      "key": "parker",
+      "file": "assets/players/parker.webp",
+      "source": "https://cdn.rdy.gg/assets/players/bb5d8b98-7ebf-48fb-a2c6-bade553fd9ac-2461.webp",
+      "profile": "https://rdy.gg/en/dota2/teams/47518",
+      "width": 360,
+      "height": 360
+    },
+    {
+      "name": "xNova",
+      "key": "xnova",
+      "file": "assets/players/remastered/xnova.webp",
+      "source": "https://media.cyberscore.live/static/players/2026/8/aa293325-60d8-4680-810f-4adff9812ded.webp",
+      "profile": "https://cyberscore.live/en/players/xnova/",
+      "width": 240,
+      "height": 262
     }
   ]
 }

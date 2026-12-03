@@ -13,7 +13,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
    return {club:my().name,budget:S.budget,players:owned().length,templateForFiction:PortraitKits.lookup({name:'Unknown',fiction:true,team:id})?.template};
   });
   assert.deepEqual(start,{club:'PSG',budget:4000000,players:0,templateForFiction:true});
-  async function sign(name,template,height){
+  async function sign(name,template,height,atlasHeight=2160){
    const result=await tab.evaluate(name=>{
     TransferReveal52.close();Manager103.start();Manager103.current().wageCap=1000000;
     const p=S.players.find(q=>q.name===name);p.active=false;const before=PortraitKits.lookup(p);
@@ -32,10 +32,16 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
    if(process.env.KIT_SCREENSHOTS){await tab.locator('.w6-intro').evaluate(e=>e.style.display='none');await tab.screenshot({path:process.env.KIT_SCREENSHOTS+'/'+name+' — трансфер в PSG.png'});}
    await tab.evaluate(name=>{TransferReveal52.close();profile(S.players.find(p=>p.name===name).id)},name);
    const profile=tab.locator('#app .portrait-kit[data-kit="psg"] img');
-   assert.equal(await profile.first().evaluate(async i=>{await i.decode();return i.naturalHeight===2160}),true);
+   assert.equal(await profile.first().evaluate(async i=>{await i.decode();return i.naturalHeight}),atlasHeight);
   }
   await sign('Ame',false,326);
-  await sign('Paparazi',true,262);
+  await sign('Paparazi',false,262,2096);
+  await sign('Xxs',false,262,2096);
+  await tab.evaluate(()=>{const id=S.teams.find(t=>t.psg91).id;fresh(id);go('squad');});
+  await sign('xNova',false,262,2096);
+  const noPhoto=await tab.evaluate(()=>S.players.find(p=>p.fiction&&!p.retired&&p.team===null&&!photo20(p)).name);
+  await sign(noPhoto,true,262);
+  assert.equal(await tab.evaluate(()=>{const p=S.players.find(p=>p.name==='Abed');return PortraitKits.lookup({...p,team:S.club})===null&&portrait20({...p,team:S.club}).includes('assets/players/abed.webp')}),true);
   assert.deepEqual(errors,[]);
   console.log('PASS: new empty $4m PSG career; two transfers receive PSG kit, approved face slot or anonymous template; transparent PNG and profile.');
  }finally{await browser.close()}

@@ -11,21 +11,29 @@ const PortraitKits={
   ['parker','slatems','frank','asao','stinger']
  ],
  clubs:new Map([['xtremegaming','xtreme'],['teamspirit','spirit'],['teamliquid','liquid'],['teamyandex','yandex'],['parivision','pari'],['skyreavers','skyreavers']]),
+ remastered:Object.freeze(['paparazi','xnova','xxs']),
  skyKitRows:Object.freeze(['xtreme','spirit','liquid','yandex','pari','neutral','skyreavers']),
  lookup(p){
   if(!p||typeof p.name!=='string')return null;
   const club=Number.isInteger(p.team)?S?.teams?.[p.team]:null;
   const psg=club?.psg91===true||club?.v5Key==='psg-career';
-  const key=nameKey4(p.name);
-  const row=p.fiction?-1:this.rows.findIndex(c=>c.includes(key));
-  if(row<0)return psg?{kit:'psg',row:6,col:0,template:true}:null;
+  const raw=nameKey4(p.name),key=['paparazzi','eurus'].includes(raw)?'paparazi':raw;
   const kit=psg?'psg':club&&!club.fiction?this.clubs.get(nameKey4(club.name))||'neutral':'neutral';
+  const extra=p.fiction?-1:this.remastered.indexOf(key);
+  if(extra>=0)return {kit,row:7,col:extra,remastered:true};
+  const row=p.fiction?-1:this.rows.findIndex(c=>c.includes(key));
+  // A club silhouette is a last resort, never a replacement for an existing photograph.
+  if(row<0)return psg&&!photo20(p)?{kit:'psg',row:6,col:0,template:true}:null;
   return {kit,row,col:this.rows[row].indexOf(key)};
  },
  dimensions:Object.freeze({width:240,cropHeight:262,wideHeight:326,rows:5,cols:5}),
  atlas(kit){return 'assets/portrait-kits/v2/'+kit+'.webp';},
  sprite(pick,reveal=false){
   const d=this.dimensions;
+  if(pick.remastered){
+   const row=pick.kit==='psg'?this.skyKitRows.length:this.skyKitRows.indexOf(pick.kit);
+   return {url:this.atlas('remastered'),row,col:pick.col,w:d.width,h:d.cropHeight,scale:this.skyKitRows.length+1,cols:this.remastered.length};
+  }
   if(pick.kit==='psg'){
    const wide=reveal&&pick.row===0;
    const upperRows=d.rows+d.wideHeight/d.cropHeight;
@@ -69,6 +77,6 @@ const PortraitKits={
   const pick=this.lookup(p);
   if(!pick)return '';
   const sprite=this.sprite(pick);
-  return '<span class="portrait-kit" data-kit="'+pick.kit+'" style="--kit-col:'+sprite.col+';--kit-row:'+sprite.row+';--kit-scale:'+sprite.scale+'"><img src="'+sprite.url+'" alt="'+esc(pick.template||nameKey4(p.name)==='asao'?'Силуэт '+p.name:p.name)+'" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="this.hidden=true;this.parentElement.hidden=true;this.parentElement.nextElementSibling?.removeAttribute(&quot;hidden&quot;)"></span>';
+  return '<span class="portrait-kit" data-kit="'+pick.kit+'" style="--kit-col:'+sprite.col+';--kit-cols:'+(sprite.cols||this.dimensions.cols)+';--kit-row:'+sprite.row+';--kit-scale:'+sprite.scale+'"><img src="'+sprite.url+'" alt="'+esc(pick.template||nameKey4(p.name)==='asao'?'Силуэт '+p.name:p.name)+'" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="this.hidden=true;this.parentElement.hidden=true;this.parentElement.nextElementSibling?.removeAttribute(&quot;hidden&quot;)"></span>';
  }
 };

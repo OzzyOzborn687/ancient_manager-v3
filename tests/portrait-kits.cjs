@@ -9,8 +9,8 @@ assert.equal(fs.readFileSync('dist/assets/portrait-kits/cutout-mask.png').subarr
 assert.equal(run("PortraitKits.rows.flat().length"),30);
 assert.equal(run("PortraitKits.rows.flat().filter(k=>S.players.some(p=>!p.fiction&&nameKey4(p.name)===k)).length"),30);
 assert(run("PortraitKits.lookup({name:'Ame',fiction:true,team:0})===null"));
-assert(run("PortraitKits.lookup(S.players.find(p=>p.name==='Paparazi'))===null"));
-assert(run("portrait20(S.players.find(p=>p.name==='Paparazi')).includes('assets/players/paparazi.webp')"));
+assert(run("PortraitKits.lookup(S.players.find(p=>p.name==='Abed'))===null"));
+assert(run("portrait20(S.players.find(p=>p.name==='Abed')).includes('assets/players/abed.webp')"));
 assert(run("portrait20(roster()[0]).includes('assets/portrait-kits/v2/xtreme.webp')"));
 assert(run("PortraitKits.lookup({...roster()[0],team:1}).kit==='spirit'"));
 assert(run("PortraitKits.lookup({...roster()[0],team:3}).kit==='yandex'"));
@@ -37,4 +37,9 @@ assert(run("var skyAme=PortraitKits.lookup({...pK,team:cSky.id});PortraitKits.sp
 assert(run("var skyParker=roster(cSky).find(p=>p.name==='Parker');var departure=PortraitKits.sprite(PortraitKits.lookup({...skyParker,team:buyerK}),true);departure.url.endsWith('/sky-players.webp')&&departure.row===2"));
 assert(run("portrait20(roster(cSky).find(p=>p.name==='Asao')).includes('Силуэт Asao')"));
 for(const asset of ['skyreavers','sky-players'])assert(fs.statSync('dist/assets/portrait-kits/v2/'+asset+'.webp').size<350000);
+for (const [name,key,index] of [['Paparazi','paparazi',0],['xNova','xnova',1],['Xxs','xxs',2]]){
+ assert(run("(()=>{const p=S.players.find(p=>p.name==="+JSON.stringify(name)+"),id=S.teams.find(t=>t.psg91).id;const from=PortraitKits.lookup(p),to=PortraitKits.lookup({...p,team:id});return from.remastered&&to.remastered&&from.col===to.col&&from.col==="+index+"&&to.kit==='psg'&&photo20(p).endsWith('/remastered/"+key+".webp')})()"));
+}
+assert(run("photo20({name:'Paparazzi'})===photo20({name:'Paparazi'})&&photo20({name:'Eurus'})===photo20({name:'Paparazi'})"));
+assert(run("(()=>{const p=S.players.find(p=>p.name==='Abed'),id=S.teams.find(t=>t.psg91).id;return PortraitKits.lookup({...p,team:id})===null&&portrait20({...p,team:id}).includes('assets/players/abed.webp')})()"));
 console.log('PASS: 30 slots, kit assets, unchanged face slot, executed Market7.sign, reveal/portrait/market, neutral and original fallback, read-only render.');
