@@ -5,6 +5,7 @@ for(const kit of kits){
  const bytes=fs.readFileSync('dist/assets/portrait-kits/'+kit+'.webp');
  assert.equal(bytes.subarray(8,12).toString(),'WEBP');assert(bytes.length<220000);
 }
+assert.equal(fs.readFileSync('dist/assets/portrait-kits/cutout-mask.png').subarray(1,4).toString(),'PNG');
 assert.equal(run("PortraitKits.rows.flat().length"),25);
 assert.equal(run("PortraitKits.rows.flat().filter(k=>S.players.some(p=>!p.fiction&&nameKey4(p.name)===k)).length"),25);
 assert(run("PortraitKits.lookup({name:'Ame',fiction:true,team:0})===null"));

@@ -3,8 +3,9 @@
 const TransferReveal52={
  current:null,returnFocus:null,dialog:null,
  portrait(p){
-  const kit=PortraitKits.markup(p,true),src=kit?null:photo20(p),fallback='<span class="t52-silhouette" '+(src||kit?'hidden':'')+'><svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="32" r="20"/><path d="M12 110V92c0-23 17-37 38-37s38 14 38 37v18z"/></svg><small>Фото недоступно</small></span>';
-  return '<span class="portrait20">'+kit+(src?'<img src="'+esc(src)+'" alt="'+esc(p.name)+'" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">':'')+fallback+'</span>';
+  const pick=PortraitKits.lookup(p),src=pick?null:photo20(p),fallback='<span class="t52-silhouette" '+(src?'hidden':'')+'><svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="32" r="20"/><path d="M12 110V92c0-23 17-37 38-37s38 14 38 37v18z"/></svg><small>Фото недоступно</small></span>';
+  const cutout=pick?'<img class="t52-cutout" data-kit="'+pick.kit+'" alt="'+esc(p.name)+'" hidden>':'';
+  return '<span class="portrait20">'+cutout+(src?'<img src="'+esc(src)+'" alt="'+esc(p.name)+'" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">':'')+fallback+'</span>';
  },
  identity(p){const bio=bio20(p);return nameKey4(p.name)==='satanic'?{first:'Алан',last:'Галлямов'}:{first:bio?.first||'',last:bio?.last||''};},
  markup(t){
@@ -21,6 +22,12 @@ const TransferReveal52={
   dialog.addEventListener('cancel',event=>{event.preventDefault();this.close();});
   dialog.addEventListener('click',event=>{if(event.target===dialog)this.close();});
   dialog.showModal();dialog.querySelector('.t52-skip').focus();
+  const pick=PortraitKits.lookup(t.player),img=dialog.querySelector('.t52-cutout');
+  if(pick&&img)PortraitKits.png(pick).then(src=>{
+   if(this.dialog!==dialog)return;
+   img.onload=()=>{if(this.dialog!==dialog)return;img.hidden=false;img.nextElementSibling.hidden=true;};
+   img.src=src;
+  }).catch(()=>{}); // Keep the existing silhouette if a portrait asset cannot load.
  },
  close(){this.current=null;const d=this.dialog||document.getElementById('transferReveal52'),focus=this.returnFocus;this.dialog=null;this.returnFocus=null;if(d?.open)d.close();d?.remove?.();if(focus?.isConnected)focus.focus();},
  squad(){this.close();go('squad');}
