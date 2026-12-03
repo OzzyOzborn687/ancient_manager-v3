@@ -3,7 +3,7 @@
 const MarketUI7={tab:'market',selected:null,selectedDeal:null,query:'',role:'',region:'',availability:'',page:0,salesPage:0,size:12,
  stages:{inquiry:'Запрос условий',club_terms:'Условия клуба',club_pending:'Ответ клуба ожидается',club_agreed:'Клуб согласен',player_pending:'Ответ игрока ожидается',player_counter:'Контрпредложение игрока',agreed:'Можно подписывать',signed:'Контракт подписан',rejected:'Отказ',cancelled:'Отменено',expired:'Срок истёк',invalid:'Условия изменились'},
  number(n){return Number(n||0).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});},
- photo(p,large=false){const src=photo20(p);return '<span class="m7-portrait '+(large?'m7-large':'')+'">'+(src?'<img src="'+esc(src)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.hidden=true">':'')+'<span aria-hidden="true">'+esc(p.name.slice(0,2))+'</span></span>';},
+ photo(p,large=false){const kit=PortraitKits.markup(p,large),src=kit?null:photo20(p);return '<span class="m7-portrait '+(large?'m7-large':'')+'">'+kit+(src?'<img src="'+esc(src)+'" alt="'+esc(p.name)+'" loading="lazy" onerror="this.hidden=true">':'')+'<span aria-hidden="true">'+esc(p.name.slice(0,2))+'</span></span>';},
  setTab(tab){if(!['market','watchlist','deals','sales'].includes(tab))return;this.tab=tab;this.page=0;this.salesPage=0;this.selected=null;this.selectedDeal=null;render();},
  select(id){if(!S.players[id]||S.players[id].retired)return;this.selected=id;this.selectedDeal=null;render();this.scrollDossier();},
  selectDeal(id){const d=Market7.get(id);if(!d)return;this.selected=d.player;this.selectedDeal=id;render();this.scrollDossier();},

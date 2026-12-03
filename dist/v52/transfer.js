@@ -3,8 +3,8 @@
 const TransferReveal52={
  current:null,returnFocus:null,dialog:null,
  portrait(p){
-  const src=photo20(p),fallback='<span class="t52-silhouette" '+(src?'hidden':'')+'><svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="32" r="20"/><path d="M12 110V92c0-23 17-37 38-37s38 14 38 37v18z"/></svg><small>Фото недоступно</small></span>';
-  return '<span class="portrait20">'+(src?'<img src="'+esc(src)+'" alt="'+esc(p.name)+'" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">':'')+fallback+'</span>';
+  const kit=PortraitKits.markup(p,true),src=kit?null:photo20(p),fallback='<span class="t52-silhouette" '+(src||kit?'hidden':'')+'><svg viewBox="0 0 100 110" aria-hidden="true"><circle cx="50" cy="32" r="20"/><path d="M12 110V92c0-23 17-37 38-37s38 14 38 37v18z"/></svg><small>Фото недоступно</small></span>';
+  return '<span class="portrait20">'+kit+(src?'<img src="'+esc(src)+'" alt="'+esc(p.name)+'" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">':'')+fallback+'</span>';
  },
  identity(p){const bio=bio20(p);return nameKey4(p.name)==='satanic'?{first:'Алан',last:'Галлямов'}:{first:bio?.first||'',last:bio?.last||''};},
  markup(t){
