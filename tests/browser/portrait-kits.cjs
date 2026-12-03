@@ -15,8 +15,21 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   assert.deepEqual(navigation,['Ame','Xm','zeal','XinQ','BoBoKa']);
   const ame=tab.locator('.v9-player .portrait-kit').first();
   assert.equal(await ame.getAttribute('data-kit'),'xtreme');
-  await tab.waitForFunction(()=>document.querySelector('.v9-player .portrait-kit img').naturalWidth===1000);
-  if(process.env.KIT_SCREENSHOTS)await tab.screenshot({path:process.env.KIT_SCREENSHOTS+'/squad.png'});
+  await tab.waitForFunction(()=>document.querySelector('.v9-player .portrait-kit img').naturalWidth===1200);
+  const squads=[
+   ['Team Spirit','spirit'],['Team Liquid','liquid'],['Team Yandex','yandex'],['PARIVISION','pari'],['Xtreme Gaming','xtreme']
+  ];
+  for(const [team,kit] of squads){
+   await tab.evaluate(team=>{const club=S.teams.find(t=>t.name===team);fresh(club.id);go('squad')},team);
+   const tiles=tab.locator('.v9-five .portrait-kit[data-kit="'+kit+'"]');
+   assert.equal(await tiles.count(),5);
+   for(const image of await tiles.locator('img').all())assert.equal(await image.evaluate(async i=>{await i.decode();return i.naturalWidth===1200&&i.naturalHeight===1636}),true);
+   if(process.env.KIT_SCREENSHOTS)await tab.screenshot({path:process.env.KIT_SCREENSHOTS+'/squad-'+kit+'.png'});
+  }
+  await tab.setViewportSize({width:390,height:844});
+  const mobile=await ame.evaluate(tile=>{const r=tile.getBoundingClientRect();return r.width/r.height});
+  assert(Math.abs(mobile-240/262)<.01,'mobile portrait keeps the approved aspect ratio');
+  await tab.setViewportSize({width:1366,height:920});
   const transfer=await tab.evaluate(()=>{
    const p=S.players.find(x=>x.name==='Ame');
    // Use the production signing path with an already-agreed rotation contract.
@@ -34,20 +47,22 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   });
   assert.equal(transfer.signed,true);assert.equal(transfer.team,'Team Liquid');assert.equal(transfer.kit,'liquid');
   const reveal=tab.locator('.t52-cutout[data-kit="liquid"][alt="Ame"]').first();
-  await tab.waitForFunction(()=>{const i=document.querySelector('.t52-cutout[data-kit="liquid"]');return i&&!i.hidden&&i.complete&&i.naturalWidth===200});
+  await tab.waitForFunction(()=>{const i=document.querySelector('.t52-cutout[data-kit="liquid"]');return i&&!i.hidden&&i.complete&&i.naturalWidth===240&&i.naturalHeight===326});
   const png=await reveal.evaluate(i=>{
    const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;
    const ctx=c.getContext('2d');ctx.drawImage(i,0,0);
    const alpha=(x,y)=>ctx.getImageData(x,y,1,1).data[3];
-   return {format:i.src.split(';')[0],topCorner:alpha(0,0),side:alpha(1,130),face:alpha(100,115),shirt:alpha(110,265)};
+   return {format:i.src.split(';')[0],topCorner:alpha(0,0),side:alpha(1,130),face:alpha(120,68),shirt:alpha(120,180)};
   });
-  assert.deepEqual(png,{format:'data:image/png',topCorner:0,side:0,face:255,shirt:255});
+  assert.equal(png.format,'data:image/png');
+  assert.equal(png.topCorner,0);assert.equal(png.side,0);
+  assert(png.face>=245&&png.shirt>=245,'cutout preserves face and shirt opacity');
   if(process.env.KIT_SCREENSHOTS)await tab.locator(".w6-intro").evaluate(el=>el.style.display="none");
   if(process.env.KIT_SCREENSHOTS)await tab.screenshot({path:process.env.KIT_SCREENSHOTS+'/transfer.png'});
   await tab.evaluate(id=>{TransferReveal52.close();profile(id)},transfer.id);
   const profile=tab.locator('#app .portrait-kit[data-kit="liquid"] img[alt="Ame"]').first();
   await profile.evaluate(i=>i.decode());
-  assert.equal(await profile.getAttribute('src'),'assets/portrait-kits/liquid.webp');
+  assert.equal(await profile.getAttribute('src'),'assets/portrait-kits/v2/liquid.webp');
   await tab.setViewportSize({width:390,height:844});
   const crop=await profile.evaluate(img=>{const tile=img.parentElement.getBoundingClientRect(),sprite=img.getBoundingClientRect();return {visible:tile.width>0,spriteWidth:sprite.width,tileWidth:tile.width}});
   assert(crop.visible && Math.abs(crop.spriteWidth/crop.tileWidth-5)<.15);
