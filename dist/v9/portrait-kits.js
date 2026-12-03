@@ -13,18 +13,26 @@ const PortraitKits={
  clubs:new Map([['xtremegaming','xtreme'],['teamspirit','spirit'],['teamliquid','liquid'],['teamyandex','yandex'],['parivision','pari'],['skyreavers','skyreavers']]),
  skyKitRows:Object.freeze(['xtreme','spirit','liquid','yandex','pari','neutral','skyreavers']),
  lookup(p){
-  if(!p||p.fiction||typeof p.name!=='string')return null;
-  const key=nameKey4(p.name);
-  const row=this.rows.findIndex(c=>c.includes(key));
-  if(row<0)return null;
+  if(!p||typeof p.name!=='string')return null;
   const club=Number.isInteger(p.team)?S?.teams?.[p.team]:null;
-  const kit=club&&!club.fiction?this.clubs.get(nameKey4(club.name))||'neutral':'neutral';
+  const psg=club?.psg91===true||club?.v5Key==='psg-career';
+  const key=nameKey4(p.name);
+  const row=p.fiction?-1:this.rows.findIndex(c=>c.includes(key));
+  if(row<0)return psg?{kit:'psg',row:6,col:0,template:true}:null;
+  const kit=psg?'psg':club&&!club.fiction?this.clubs.get(nameKey4(club.name))||'neutral':'neutral';
   return {kit,row,col:this.rows[row].indexOf(key)};
  },
  dimensions:Object.freeze({width:240,cropHeight:262,wideHeight:326,rows:5,cols:5}),
  atlas(kit){return 'assets/portrait-kits/v2/'+kit+'.webp';},
  sprite(pick,reveal=false){
-  const d=this.dimensions,extra=pick.row>=d.rows;
+  const d=this.dimensions;
+  if(pick.kit==='psg'){
+   const wide=reveal&&pick.row===0;
+   const upperRows=d.rows+d.wideHeight/d.cropHeight;
+   const row=pick.row>=d.rows?upperRows+(pick.template?1:0):wide?d.rows:pick.row;
+   return {url:this.atlas('psg'),row,col:pick.col,w:d.width,h:wide?d.wideHeight:d.cropHeight,scale:upperRows+2};
+  }
+  const extra=pick.row>=d.rows;
   const wide=reveal&&!extra&&pick.row===0;
   const h=wide?d.wideHeight:d.cropHeight;
   const row=extra?this.skyKitRows.indexOf(pick.kit):(wide?d.rows:pick.row);
@@ -49,7 +57,7 @@ const PortraitKits={
  async png(pick){
   const {url,w,h,row,col}=this.sprite(pick,true);
   const atlas=await this.asset(url);
-  const x=w*col,y=this.dimensions.cropHeight*row;
+  const x=w*col,y=Math.round(this.dimensions.cropHeight*row);
   const canvas=document.createElement('canvas');
   canvas.width=w;canvas.height=h;
   const ctx=canvas.getContext('2d');
@@ -61,6 +69,6 @@ const PortraitKits={
   const pick=this.lookup(p);
   if(!pick)return '';
   const sprite=this.sprite(pick);
-  return '<span class="portrait-kit" data-kit="'+pick.kit+'" style="--kit-col:'+sprite.col+';--kit-row:'+sprite.row+';--kit-scale:'+sprite.scale+'"><img src="'+sprite.url+'" alt="'+esc(nameKey4(p.name)==='asao'?'Силуэт '+p.name:p.name)+'" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="this.hidden=true;this.parentElement.hidden=true;this.parentElement.nextElementSibling?.removeAttribute(&quot;hidden&quot;)"></span>';
+  return '<span class="portrait-kit" data-kit="'+pick.kit+'" style="--kit-col:'+sprite.col+';--kit-row:'+sprite.row+';--kit-scale:'+sprite.scale+'"><img src="'+sprite.url+'" alt="'+esc(pick.template||nameKey4(p.name)==='asao'?'Силуэт '+p.name:p.name)+'" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="this.hidden=true;this.parentElement.hidden=true;this.parentElement.nextElementSibling?.removeAttribute(&quot;hidden&quot;)"></span>';
  }
 };
