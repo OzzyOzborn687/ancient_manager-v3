@@ -19,3 +19,8 @@
 Код берёт атласы из `dist/assets/portrait-kits/v2/`. В каждой из первых пяти строк ячейки 240 × 262; шестая строка высотой 326 содержит широкие портреты XG. Заставка сохраняет один нужный фрагмент как PNG с альфа-каналом, а не перерисовывает лицо. Прежние адреса продакшена сохранены для старых кэшей и исторических новостей.
 
 Сборка: `node tools/build-expanded-portrait-kits.cjs <PNG по клубам> <широкие PNG XG> [утверждённый PNG Ame в Liquid]`. Исходные прозрачные PNG переданы отдельно. Нужен `sharp`.
+
+## Skyreavers
+Пятёрка берётся из игрового снимка состава: Parker, Slatems, Frank, Asao, StingeR. Для Asao используется намеренный силуэт без вымышленной внешности: фотография не указана в [исходном профиле клуба](https://rdy.gg/en/dota2/teams/47518). Источник остальных лиц: фото профилей [Parker](https://rdy.gg/en/dota2/teams/47518), [Slatems](https://cyberscore.live/en/players/slatem/), [Frank](https://cyberscore.live/en/players/frank/) и [StingeR](https://cyberscore.live/en/players/stinger/) на CyberScore. Эмблема уже входит в базу игры.
+
+`skyreavers.webp` содержит варианты формы для игроков из исходных пяти клубов; `sky-players.webp` содержит пятёрку Skyreavers в каждой из поддерживаемых форм и в нейтральной. Логика трансферов и сохранений осталась прежней. Сборка: `node tools/build-skyreavers-kits.cjs <PNG пяти клубов> <широкие PNG XG> <PNG Skyreavers>`. Проверка входящих и исходящих трансферов: `node tests/browser/skyreavers-kits.cjs`.

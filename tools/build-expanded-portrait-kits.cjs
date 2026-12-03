@@ -82,7 +82,7 @@ async function tile(source,kit,sourceRow,mark,isWide,badge){
  // Separate composite and resize to keep crest coordinates in the source space.
  return sharp(await p.png().toBuffer()).resize(W,isWide?TALL:H,{fit:'fill'}).png().toBuffer();
 }
-(async()=>{
+async function buildExpandedKits(){
  const rows=await Promise.all(teams.slice(0,5).map(k=>Promise.all(k[2].map(n=>readTile(path.join(root,k[1],n+'.png'))))));
  const tall=await Promise.all(teams[0][2].map(n=>readTile(path.join(wide,n+'.png'))));
  const out=path.join(game,'dist/assets/portrait-kits/v2');fs.mkdirSync(out,{recursive:true});
@@ -96,4 +96,6 @@ async function tile(source,kit,sourceRow,mark,isWide,badge){
   const result=await sharp({create:{width:5*W,height:5*H+TALL,channels:4,background:'#00000000'}}).composite(ops).webp({quality:81,alphaQuality:82,effort:6}).toFile(path.join(out,kit[0]+'.webp'));
   console.log(kit[0],result.size);
  }));
-})().catch(e=>{console.error(e);process.exitCode=1});
+}
+if(require.main===module)buildExpandedKits().catch(e=>{console.error(e);process.exitCode=1});
+module.exports={W,H,TALL,teams,cropMarks,wideMarks,crest,readTile,swatch,tile};

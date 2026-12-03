@@ -6,8 +6,8 @@ for(const kit of kits){
  assert.equal(bytes.subarray(8,12).toString(),'WEBP');assert(bytes.length<320000);
 }
 assert.equal(fs.readFileSync('dist/assets/portrait-kits/cutout-mask.png').subarray(1,4).toString(),'PNG'); // Previous published asset remains available.
-assert.equal(run("PortraitKits.rows.flat().length"),25);
-assert.equal(run("PortraitKits.rows.flat().filter(k=>S.players.some(p=>!p.fiction&&nameKey4(p.name)===k)).length"),25);
+assert.equal(run("PortraitKits.rows.flat().length"),30);
+assert.equal(run("PortraitKits.rows.flat().filter(k=>S.players.some(p=>!p.fiction&&nameKey4(p.name)===k)).length"),30);
 assert(run("PortraitKits.lookup({name:'Ame',fiction:true,team:0})===null"));
 assert(run("PortraitKits.lookup(S.players.find(p=>p.name==='Paparazi'))===null"));
 assert(run("portrait20(S.players.find(p=>p.name==='Paparazi')).includes('assets/players/paparazi.webp')"));
@@ -32,4 +32,9 @@ assert(run("portrait20(pK).includes('assets/portrait-kits/v2/liquid.webp')&&Mark
 assert(run("photo20(pK).includes('assets/neon/players/ame.webp')"),'existing historical snapshot source remains compatible');
 assert(run("var snapK=JSON.stringify(S);PortraitKits.markup(pK);JSON.stringify(S)===snapK"),'render does not mutate the save');
 assert(run("validSave(JSON.parse(legacyCareerK))"),'an existing career still validates');
-console.log('PASS: 25 real players, six bounded atlases, unchanged face slot, executed Market7.sign, reveal/portrait/market, neutral and original fallback, read-only render.');
+assert(run("var cSky=S.teams.find(t=>t.name==='Skyreavers');roster(cSky).length===5&&roster(cSky).every(p=>PortraitKits.lookup(p).kit==='skyreavers')"));
+assert(run("var skyAme=PortraitKits.lookup({...pK,team:cSky.id});PortraitKits.sprite(skyAme,true).url.endsWith('/skyreavers.webp')&&PortraitKits.sprite(skyAme,true).h===326"));
+assert(run("var skyParker=roster(cSky).find(p=>p.name==='Parker');var departure=PortraitKits.sprite(PortraitKits.lookup({...skyParker,team:buyerK}),true);departure.url.endsWith('/sky-players.webp')&&departure.row===2"));
+assert(run("portrait20(roster(cSky).find(p=>p.name==='Asao')).includes('Силуэт Asao')"));
+for(const asset of ['skyreavers','sky-players'])assert(fs.statSync('dist/assets/portrait-kits/v2/'+asset+'.webp').size<350000);
+console.log('PASS: 30 slots, kit assets, unchanged face slot, executed Market7.sign, reveal/portrait/market, neutral and original fallback, read-only render.');
