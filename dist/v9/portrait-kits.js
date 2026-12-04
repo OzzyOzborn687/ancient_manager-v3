@@ -30,6 +30,7 @@ const PortraitKits={
    const slot=ClubKitFallbacks.names.indexOf(stem);
    // Never replace a known photo with a silhouette if its head cutout is absent.
    if(src&&slot<0)return null;
+   if(psg&&slot>=0)return {kit,slot,psgPhoto:true};
    return {kit,layered:true,slot:slot<0?ClubKitFallbacks.names.length:slot,template:!src};
   }
   return {kit,row,col:this.rows[row].indexOf(key)};
@@ -38,6 +39,11 @@ const PortraitKits={
  atlas(kit){return 'assets/portrait-kits/v2/'+kit+'.webp';},
  sprite(pick,reveal=false){
   const d=this.dimensions;
+  if(pick.psgPhoto){
+   const {cols,rows}=ClubKitFallbacks;
+   return {url:this.atlas('psg-photo-portraits'),row:Math.floor(pick.slot/cols),col:pick.slot%cols,
+    w:d.width,h:d.cropHeight,cols,scale:rows};
+  }
   if(pick.layered){
    return {url:this.atlas('club-heads'),row:Math.floor(pick.slot/ClubKitFallbacks.cols),col:pick.slot%ClubKitFallbacks.cols,
     w:d.width,h:d.cropHeight,cols:ClubKitFallbacks.cols,scale:ClubKitFallbacks.rows,

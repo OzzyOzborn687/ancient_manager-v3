@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
   const url=process.env.GAME_URL||'http://127.0.0.1:4173';
-  const tab=await browser.newPage({viewport:{width:1440,height:940},reducedMotion:'reduce'});
+  const tab=await browser.newPage({viewport:{width:Number(process.env.VIEWPORT_WIDTH||1440),height:Number(process.env.VIEWPORT_HEIGHT||940)},reducedMotion:'reduce'});
   const errors=[];tab.on('pageerror',e=>errors.push(e.message));
   await tab.route('**/*',r=>r.request().url().startsWith(url)||!/^https?:/.test(r.request().url())?r.continue():r.abort());
   await tab.goto(url);await tab.waitForFunction(()=>window.ancientStartup?.ready);
@@ -23,7 +23,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
     Market7.status=()=>({key:'listed'});Market7.wants=()=>false;
     let signed;try{signed=Market7.sign(id)}finally{Market7.status=status;Market7.wants=wants}
     const pick=PortraitKits.lookup(p);
-    return {signed,club:S.teams[p.team].name,kit:pick?.kit,template:!!pick?.template,keepsSlot:!before||(pick.layered?pick.slot===before.slot:pick.col===before.col&&pick.row===before.row)};
+    return {signed,club:S.teams[p.team].name,kit:pick?.kit,template:!!pick?.template,keepsSlot:!before||(pick.layered||pick.psgPhoto?pick.slot===before.slot:pick.col===before.col&&pick.row===before.row)};
    },name);
    assert.deepEqual(result,{signed:true,club:'PSG',kit:'psg',template,keepsSlot:true});
    const cutout=tab.locator('.t52-cutout[data-kit="psg"]');
@@ -44,7 +44,7 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
   await tab.evaluate(()=>{const id=S.teams.find(t=>t.psg91).id;fresh(id);go('squad');});
   await sign('fy',false,262,1572);
   await sign('Abed',false,262,1572);
-  assert.equal(await tab.evaluate(()=>{const p=S.players.find(p=>p.name==='Abed');return PortraitKits.lookup({...p,team:S.club}).layered&&portrait20({...p,team:S.club}).includes('club-shirts.webp')}),true);
+  assert.equal(await tab.evaluate(()=>{const p=S.players.find(p=>p.name==='Abed');return PortraitKits.lookup({...p,team:S.club}).psgPhoto&&portrait20({...p,team:S.club}).includes('psg-photo-portraits.webp')}),true);
   await tab.evaluate(()=>go('squad'));
   const active=await tab.evaluate(()=>S.players.find(p=>p.name==="fy").active);
   await tab.getByRole("button",{name:active?"Основная пятёрка":"Резерв",exact:true}).click();
@@ -54,10 +54,9 @@ const assert=require('node:assert/strict'),{chromium}=require(process.env.PLAYWR
    await img.decode();
    const s=getComputedStyle(img);return [img.naturalWidth,s.left,s.top,img.className];
   })));
-  assert.equal(layers.length,2);
+  assert.equal(layers.length,1);
   assert.equal(layers[0][0],2400);
-  assert.equal(layers[1][0],240);
-  assert.equal(layers[1][3],'kit-shirt');
+  assert((await fy.locator('img').getAttribute('src')).includes('psg-photo-portraits.webp'));
   if(process.env.KIT_SCREENSHOTS)await tab.screenshot({path:process.env.KIT_SCREENSHOTS+'/FY — состав PSG.png'});
   assert.deepEqual(errors,[]);
   console.log('PASS: new empty $4m PSG career; PSG kit applied to bespoke and roster-photo portraits; transparent PNG, profile, squad and silhouette fallback.');
