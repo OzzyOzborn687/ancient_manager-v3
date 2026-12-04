@@ -78,3 +78,12 @@ for(const key of keys){
  if(key==='pgl')assert.equal(run('neonSwissData(completedView.a,completedView.f).qualified.size'),8);
 }
 console.log('PASS neon tournaments: 8 real formats, pure previews, full 24-team field, Swiss history/thresholds, all RR/GSL matches, playoff dependencies, BO5 finals, BLAST/TI bridges and live score orientation');
+
+run(`var regionalPreview=playoffPreviewV1('regional106n6');
+ var regionalNodes=regionalPreview.schedule.filter(isPlayoffV1);
+ var regionalTable=neonStandings(neonDisplayEvent({id:990,name:'Regional',formatKey6:'regional106n6'}).a,neonDisplayEvent({id:990,name:'Regional',formatKey6:'regional106n6'}).a.entrants,FORMAT6.regional106n6);
+ var dacha=playoffPreviewV1('dacha5');`);
+assert.equal(run('regionalNodes.length'),3);
+assert(run('regionalNodes[2].championship&&regionalNodes[2].bo===5&&regionalNodes[2].label==="Финал"'));
+assert.equal((run('regionalTable').match(/advance-upper/g)||[]).length,4);
+assert(run('dacha.schedule[0].label.includes("полуфинал")&&dacha.schedule.some(n=>n.label.includes("Нижняя сетка"))'));
