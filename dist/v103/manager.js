@@ -1,4 +1,5 @@
 'use strict';
+const PSG_WEEKLY_WAGE_CAP=5_000_000;
 const Manager103={
  profiles:{titles:{name:'Борьба за титулы',goal:1,growth:1,weights:[.6,.15,.15,.1]},rebuild:{name:'Перестройка',goal:8,growth:1.2,weights:[.4,.2,.2,.2]},growth:{name:'Развитие талантов',goal:8,growth:1.5,weights:[.25,.25,.35,.15]},finance:{name:'Финансовая устойчивость',goal:8,growth:.6,weights:[.25,.45,.15,.15]},regional:{name:'Закрепиться на сцене',goal:8,growth:1,weights:[.4,.25,.2,.15]},foundation:{name:'Создание команды',goal:16,growth:1,weights:[.3,.3,.2,.2]}},
  plans:{balanced:'Сбалансированный',patient:'Поэтапный',ambitious:'Амбициозный'},
@@ -6,14 +7,16 @@ const Manager103={
  profile(id){const t=S.teams[id],ps=roster(t);if(t.mix91||t.psg91&&ps.length<5)return 'foundation';if(funds13(id)<Live102.weekly(id)*6)return 'finance';const ranks=S.teams.filter(t=>roster(t).length===5).sort((a,b)=>Jobs101.ovr(b.id)-Jobs101.ovr(a.id)||a.id-b.id);if(ranks.slice(0,5).some(t=>t.id===id))return 'titles';if(clubState13(t).lastResults.slice(-6).filter(x=>!x).length>=4)return 'rebuild';return avg(ps.map(p=>p.potential-p.skill))>=5?'growth':'regional';},
  terms(id,plan='balanced',mode=this.profile(id)){
   if(!Object.hasOwn(this.plans,plan))plan='balanced';if(!Object.hasOwn(this.profiles,mode))mode=this.profile(id);const available=Math.max(0,funds13(id)-Live102.reserve(id)-(id===S.club?Market7.reserved()+(typeof Messenger103!=='undefined'?Messenger103.reserved():0):Live102.reserved(id))),base=this.profiles[mode];
-  return {mode,goal:plan==='patient'?Math.max(4,base.goal*2):plan==='ambitious'?Math.max(1,Math.floor(base.goal/2)):base.goal,cap:Math.floor(available*(plan==='patient'?.6:plan==='ambitious'?.9:.75)/1000)*1000,wageCap:Math.ceil(Math.max(45000,Live102.weekly(id)-Org10.weekly(id))*(plan==='ambitious'?1.35:plan==='patient'?1.1:1.25)/100)*100};
+  return {mode,goal:plan==='patient'?Math.max(4,base.goal*2):plan==='ambitious'?Math.max(1,Math.floor(base.goal/2)):base.goal,cap:Math.floor(available*(plan==='patient'?.6:plan==='ambitious'?.9:.75)/1000)*1000,wageCap:S.teams[id].psg91?PSG_WEEKLY_WAGE_CAP:Math.ceil(Math.max(45000,Live102.weekly(id)-Org10.weekly(id))*(plan==='ambitious'?1.35:plan==='patient'?1.1:1.25)/100)*100};
  },
  start(plan='balanced'){
   if(!Object.hasOwn(this.plans,plan))plan='balanced';const m=this.store(),t=this.terms(S.club,plan),id=m.next++;
   m.project={id,club:S.club,start:S.day,end:S.day+730,year:S.day,nextReview:S.day+30,mode:t.mode,plan,goal:t.goal,transferCap:t.cap,wageCap:t.wageCap,marketSerial:Market7.ensure().serial,evidence:0,warningEvidence:0,trialEvidence:0,best:null,realizedGrowth:0,spent:0,sales:0,trust:65,bad:0,status:'active',contractReview:false,warning:null,deadline:null,lastMeeting:S.day-90,pending:null,results:[],reviews:[],moves:[],baseline:Object.fromEntries(roster().map(p=>[p.id,p.skill])),startFunds:S.budget,renewals:0};
   return m.project;
  },
- ensure(){const m=this.store();if(!m.project||m.project.club!==S.club)this.start();return m;},
+ ensure(){const m=this.store();if(!m.project||m.project.club!==S.club)this.start();
+  // Refresh only PSG's wage cap in existing careers; retain the project and its finances.
+  else if(my().psg91)m.project.wageCap=PSG_WEEKLY_WAGE_CAP;return m;},
  current(){return S.manager103?.project;},
  note(text){if(typeof Messenger103!=='undefined')Messenger103.board(text);log('Руководство: '+text);},
  score(p=this.current()){
@@ -45,7 +48,7 @@ const Manager103={
   if(q.kind==='rebuild'){p.mode='rebuild';p.goal=Math.min(16,Math.max(8,p.goal));p.plan='patient';if(['warning','probation'].includes(p.status)){p.status='probation';p.warningEvidence=p.evidence;p.deadline=S.day+60;}this.note('Согласована перестройка: цель — топ-'+p.goal+'. На улучшение результатов выделено 60 дней. Бюджет клуба не изменён.');}
   else{const score=this.score(p),free=Math.max(0,S.budget-Live102.reserve(S.club)-Math.max(0,p.transferCap-p.spent)-this.legacyReserved()-Messenger103.reserved()),add=Math.floor(free*.4/1000)*1000;
    if(p.trust<50||score.finances<60||add<10000)this.note('Дополнительные лимиты пока не согласованы: нужны устойчивые финансы и доверие руководства.');
-   else{p.transferCap+=add;p.wageCap=Math.ceil(p.wageCap*1.1/100)*100;p.plan='ambitious';p.goal=Math.max(1,Math.floor(p.goal/2));this.note('Лимит трансферов увеличен на '+cash(add)+' из имеющихся средств. Новая цель — топ-'+p.goal+'. Фактический баланс клуба не пополняется.');}
+   else{p.transferCap+=add;if(!S.teams[p.club].psg91)p.wageCap=Math.ceil(p.wageCap*1.1/100)*100;p.plan='ambitious';p.goal=Math.max(1,Math.floor(p.goal/2));this.note('Лимит трансферов увеличен на '+cash(add)+' из имеющихся средств. Новая цель — топ-'+p.goal+'. Фактический баланс клуба не пополняется.');}
   }
  },
  safe(){return !this.inEvent&&!Background51.finishing&&!locked()&&!busy13&&!S.practice13&&!Live102.mapBusy(S.club);},
@@ -63,7 +66,7 @@ const Manager103={
   const active=this.current();if(active)this.rollYear(active);
  },
  legacyReserved(){const p=this.current();return p?(S.market7?.deals||[]).filter(d=>d.buyer===S.club&&d.id<=p.marketSerial&&Market7.active(d)).reduce((n,d)=>n+(d.fee||0),0):0;},
- transfer(p,from,to,type,fee){const q=this.current();if(!q||type!=='sign'||!Number.isFinite(fee))return;if(to===q.club){const legacy=(S.market7?.deals||[]).some(d=>d.buyer===q.club&&d.player===p.id&&d.id<=q.marketSerial&&d.stage==='agreed');if(!legacy)q.spent+=Math.max(0,fee);else q.wageCap=Math.max(q.wageCap,wage());q.baseline[p.id]=p.skill;q.moves.push({day:S.day,player:p.id,to});}if(from===q.club&&to!==q.club){q.realizedGrowth+=Math.max(0,p.skill-(q.baseline[p.id]??p.skill));delete q.baseline[p.id];q.sales+=fee;q.transferCap+=Math.round(fee*.5);}q.moves=q.moves.slice(-100);},
+ transfer(p,from,to,type,fee){const q=this.current();if(!q||type!=='sign'||!Number.isFinite(fee))return;if(to===q.club){const legacy=(S.market7?.deals||[]).some(d=>d.buyer===q.club&&d.player===p.id&&d.id<=q.marketSerial&&d.stage==='agreed');if(!legacy)q.spent+=Math.max(0,fee);else if(!S.teams[q.club].psg91)q.wageCap=Math.max(q.wageCap,wage());q.baseline[p.id]=p.skill;q.moves.push({day:S.day,player:p.id,to});}if(from===q.club&&to!==q.club){q.realizedGrowth+=Math.max(0,p.skill-(q.baseline[p.id]??p.skill));delete q.baseline[p.id];q.sales+=fee;q.transferCap+=Math.round(fee*.5);}q.moves=q.moves.slice(-100);},
  limit(d){const p=this.current();if(!p||d.id<=p.marketSerial)return '';if(d.fee>Math.max(0,p.transferCap-p.spent))return 'Лимит проекта на трансферы исчерпан. Обсудите ресурсы с руководством.';const player=S.players[d.player];if(player&&wage()+d.salary>p.wageCap)return 'Контракт превышает согласованный фонд зарплат. Обсудите лимит с руководством.';return '';},
  name(value){const s=String(value).trim().replace(/[<>"]/g,'').replace(/^javascript:/i,'javascript：');if(!s||s.length>32)return false;this.store().name=s;save();render();return true;},
  offerPlan(id,plan){const o=Jobs101.store().offers.find(o=>o.id===id);if(!Jobs101.available(o)||!Object.hasOwn(this.plans,plan))return false;o.plan103=plan;save();Jobs101.show(id);return true;},
