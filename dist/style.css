@@ -16,5 +16,4 @@ aside{overflow-y:auto}nav button{padding:7px 10px}.mode-strip{display:flex;gap:1
 .team-display{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}.xtreme-avatar13{background:#252626;padding:0}.club-avatar12 img{display:block;object-position:center;transform:none}
 /* v1.3: training and scouting panels reuse the club interface. */
 .profile13{border-top:1px solid #314052;margin-top:22px;padding-top:18px}.profile13 h2{margin-bottom:12px}.profile13 a{color:#9bcda9}label select{margin-left:8px}.panel>.actions{flex-wrap:wrap;gap:8px}.panel .news .panel{margin:12px 0}.panel .news .panel:last-child{margin-bottom:0}@media(max-width:700px){.profile13 h2{font-size:21px}.panel>.actions>label{width:100%}}
-.ti-banner{border-color:#bda469;background:linear-gradient(125deg,#302b20,#151b22 75%)}.ti-banner h2,.ti-medal{color:#eed69b}.ti-hub{max-width:900px}.ti-hub .cards{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.ti-hub .filters{max-height:220px;overflow:auto}.ti-hub .notice{margin:16px 0}
 

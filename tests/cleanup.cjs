@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),harness=require
 const html=fs.readFileSync('dist/index.html','utf8'),scripts=[...html.matchAll(/<script\s+src="([^"]+)"/g)].map(m=>m[1].split('?')[0]);
 assert.equal(scripts.length,new Set(scripts).size);
 for(const path of scripts)assert(fs.existsSync('dist/'+path),'Missing deployed script '+path);
-for(const [dependency,consumer] of [['hero-pools.js','game.js'],['career-v1.js','world-v1.2.js'],['config/ti-festival.js','ti-event.js'],['v5/legacy-admissions.js','v5/admissions.js'],['v5/admissions.js','v5/hotfix-b.js']])assert(scripts.indexOf(dependency)<scripts.indexOf(consumer),dependency+' before '+consumer);
+for(const [dependency,consumer] of [['hero-pools.js','game.js'],['career-v1.js','world-v1.2.js'],['v5/legacy-admissions.js','v5/admissions.js'],['v5/admissions.js','v5/hotfix-b.js']])assert(scripts.indexOf(dependency)<scripts.indexOf(consumer),dependency+' before '+consumer);
 assert(!scripts.some(path=>/mandatory-field|hotfix-mandatory|hotfix-mobile-nav|hotfix-coach|hotfix-a/.test(path)));
 const h=harness({modelVersion:8}),r=h.run;
 assert.equal(r(`startupText('<img src="x" onerror="alert(1)">&')`),'&lt;img src=&quot;x&quot; onerror=&quot;alert(1)&quot;&gt;&amp;');

@@ -90,6 +90,5 @@ Match8.careerFactor=function(m,p){
  const side=m.sides.findIndex(s=>s.heroes.includes(p)),own=m.sides[side].team===S.club,P=this.B.power,Q=P.quality;
  const a=p.attributes13||{},quality=Object.entries(Q).filter(([k])=>!['reference','scale'].includes(k)).reduce((n,[k,w])=>n+(a[k]??Q.reference)*w,0);
  const patch=(m.heroMeta13?.find(h=>h.hero===p.hero)?.percent||0)/100,scout=own?(m.scout13?.[1-side]||0):0;
- const plan=own&&m.tiEvent?.plan,ti=plan==='tempo'?P.ti.tempo[m.clock<P.ti.tempoAt?0:1]:plan==='late'?P.ti.late[m.clock<P.ti.lateAt?0:1]:plan==='steady'?P.ti.steady:1;
- return (1+(quality-Q.reference)*Q.scale)*(1+patch)*(1+scout)*(p.itemFactor13||1)*(1+(m.preparation21?.[side]||0))*ti;
+ return (1+(quality-Q.reference)*Q.scale)*(1+patch)*(1+scout)*(p.itemFactor13||1)*(1+(m.preparation21?.[side]||0));
 };

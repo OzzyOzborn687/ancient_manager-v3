@@ -9,10 +9,6 @@ const Majors4={
   for(const e of [...S.events]){
    if(!this.isMajor(e)||e.done||e.id===S.active?.event||S.qualifiers?.legacyEvents?.includes(e.id))continue;
    const q=e.qualification,children=S.events.filter(c=>c.qualifierFor===e.id);
-   if(isTI(e)&&e.qualified13&&(e.festivalInvitation||S.tiRecovery?.day===e.day&&['exact','restart'].includes(S.tiRecovery.mode))){
-    if(q?.majorVersion===4){delete e.qualification;const unfinished=new Set(children.filter(c=>!c.done&&c.id!==S.active?.event).map(c=>c.id));S.events=S.events.filter(c=>!unfinished.has(c.id));}
-    continue;
-   }
    if(q?.majorVersion===4)continue;
    if(q?.status==='complete'||q?.status==='frozen'||e.qualified13||children.some(c=>c.done||c.id===S.active?.event||(c.regionalState?.schedule||c.schedule6||[]).some(n=>n.score)))continue;
    if(format6(e).n<16){e.v4OriginalFormat??=formatKey6(e);e.formatKey6='major16';}

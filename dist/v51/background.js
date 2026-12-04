@@ -174,8 +174,6 @@ const renderBeforeBackground51=render;
 render=function(...args){if(!Background51.finishing)return renderBeforeBackground51(...args);};
 const saveBeforeBackground51=save;
 save=function(...args){if(!Background51.finishing)return saveBeforeBackground51(...args);};
-const hubBeforeBackground51=openTIHub;
-openTIHub=function(...args){if(!Background51.finishing)return hubBeforeBackground51(...args);};
 const viewBeforeBackground51=neonDisplayEvent;
 neonDisplayEvent=function(e){const a=e.background51?.state;return a?{a,f:FORMAT6[a.formatKey6],key:a.formatKey6,active:false,preview:false}:viewBeforeBackground51(e);};
 const statusBeforeBackground51=calendarStatus21;

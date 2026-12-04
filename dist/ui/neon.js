@@ -34,7 +34,7 @@ home=function(){
  '<div class="home-quick-links">'+btn('Зал наград',"go('trophies')")+btn('Тактика',"go('tactics')",true)+'</div></div>'+
  '<div class="reference-dashboard21"><div class="reference-center21"><section class="news-board21"><div class="white-heading21"><span class="heading-photo-neon" aria-hidden="true">'+neonScene('audience')+'</span><h2>Новости</h2></div>'+
  '<div class="news-content21"><p>'+esc(news[index]?.text||'Новый сезон. Новая история твоего клуба.')+'</p><button class="news-control-neon prev" aria-label="Предыдущая новость" onclick="cycleNewsNeon(-1)">‹</button><div class="news-dots21">'+news.map((_,i)=>'<button class="'+(i===index?'selected':'')+'" aria-label="Новость '+(i+1)+'" aria-pressed="'+(i===index)+'" onclick="newsIndex21='+i+';render()"></button>').join('')+'</div><button class="news-control-neon next" aria-label="Следующая новость" onclick="cycleNewsNeon(1)">›</button></div></section>'+
- overviewGroups21(e)+'</div>'+scheduleRail21(e)+'</div>'+(typeof tiBanner==='function'?tiBanner():'');
+ overviewGroups21(e)+'</div>'+scheduleRail21(e)+'</div>';
 };
 const developmentBeforeNeon=developmentView21;
 developmentView21=function(){

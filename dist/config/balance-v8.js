@@ -12,7 +12,6 @@ const BALANCE8={
   heroBase:.65,heroPhase:.12,role:[1.12,1.08,1,.78,.74],formReference:80,form:.001,morale:.001,energy:.0015,
   masteryBase:.8,mastery:.2,healthBase:.65,health:.0035,
   quality:{mechanics:.5,decisions:.3,teamwork:.2,reference:80,scale:.002},
-  ti:{tempo:[1.02,.99],late:[.99,1.02],steady:1.01,tempoAt:900,lateAt:1500},
   items:{'Black King Bar':.09,'Blink Dagger':.06,'Aghanim’s Scepter':.07,'Force Staff':.04}},
  combat:{skillWeight:1.2,position:.55,vision:.55,initiative:.18,surprise:.65,readiness:.3,
   combo:.04,executionNoise:.22,executionErrorAt:.17,minProbability:.025,maxProbability:.975,duration:40,chip:.55,

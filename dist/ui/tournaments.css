@@ -148,3 +148,15 @@
 .neon-card-frame .frame-outer { stroke:#50e1ff; stroke-width:2; filter:drop-shadow(0 0 3px #40d6f5); }
 .neon-card-frame .frame-inner { stroke:#d3e629; stroke-width:1; }
 .neon-terminal { padding:4px; }
+
+/* Graph coordinates in neonSwissData reserve exactly 30px per slot. */
+#app .neon-swiss-bucket .neon-node-head {
+ box-sizing:border-box;
+ height:30px;
+}
+#app .neon-swiss-bucket .neon-bucket-team,
+#app .neon-swiss-bucket .neon-placeholder-line {
+ box-sizing:border-box;
+ height:30px;
+ min-height:30px;
+}
