@@ -37,6 +37,7 @@ jobs:
       - name: Inspect all screens and tournament formats
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 --directory dist > /tmp/ancient-http.log 2>&1 &
+          GAME_URL=http://127.0.0.1:4173 node tests/browser/ame-october.cjs
           GAME_URL=http://127.0.0.1:4173 node tests/browser/v103.cjs
           GAME_URL=http://127.0.0.1:4173 node tests/browser/v102a.cjs
           GAME_URL=http://127.0.0.1:4173 node tests/browser/living102.cjs

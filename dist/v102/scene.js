@@ -146,6 +146,7 @@ const migrateBeforeLive102=migrate;migrate=function(...a){Live102.repairFreeAgen
 const tickBeforeLive102=tick;tick=function(...a){const r=tickBeforeLive102(...a);Live102.tick();save();return r;};
 runReshuffleV1=()=>false;
 const statusBeforeLive102=Market7.status;Market7.status=function(p){
+ if(this.openingAme(p))return {key:'available',label:'Доступен в октябре',reason:'До конца октября клуб готов продать Ame без ожидания ответа.'};
  const s=statusBeforeLive102.call(this,p);
  if(p?.team==null||p.team===S.club||s.key==='keep')return s;
  const openingOffer=Live102.startingSale(p),reason=Live102.sellerReason(p,null,{openingOffer});

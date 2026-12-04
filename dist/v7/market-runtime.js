@@ -37,20 +37,26 @@ const Market7={
  note(d,text){d.message=text;d.history.push({day:S.day,text});},
  refresh(){save();render();},
  fail(text){toast(text);return false;},
- next(d){return S.day+1+(d.player+d.id+S.day)%3;},
+ // Opening October: the seller accepts normal terms without blocking on its roster or schedule.
+ openingAme(p){if(!p||p.id!==0||p.name!=='Ame'||p.retired||p.team==null||p.team===S.club)return false;
+  const now=gameDate();return now.getUTCMonth()===9&&now.getUTCFullYear()===gameDate(0).getUTCFullYear();
+ },
+ next(d){return this.openingAme(S.players[d.player])?S.day:S.day+1+(d.player+d.id+S.day)%3;},
  close(d,stage,text){d.stage=stage;d.due=null;d.closed=S.day;d.cooldown=stage==='rejected'?S.day+7:S.day;this.note(d,text);},
  current(d){if(S.day>d.expires){this.close(d,'expired','Срок предложения истёк. Сумма освобождена.');this.refresh();return false;}return true;},
  check(d){const p=S.players[d.player];if(d.buyer!==S.club)return 'Клуб-покупатель изменился.';if(!p||p.retired||p.team!==d.source)return 'Игрок сменил клуб или больше недоступен.';if(p.team===S.club)return 'Игрок уже в вашем клубе.';return '';},
  request(player){if(locked())return this.fail('Переговоры доступны между турнирами и КВ.');const p=S.players[player];if(!p||p.retired||p.team===S.club)return false;const m=this.ensure(),existing=this.deal(player);if(existing)return existing;
-  const last=m.deals.findLast(d=>d.player===player&&d.buyer===S.club);if(last?.cooldown>S.day)return this.fail('Повторный запрос доступен '+date(last.cooldown)+'.');
+  const opening=this.openingAme(p),last=m.deals.findLast(d=>d.player===player&&d.buyer===S.club);if(!opening&&last?.cooldown>S.day)return this.fail('Повторный запрос доступен '+date(last.cooldown)+'.');
   const q=this.quote(p);if(q.reason)return this.fail(q.reason);
   const d={id:++m.serial,player,buyer:S.club,source:p.team,created:S.day,due:null,expires:S.day+14,stage:p.team===null?'club_agreed':'inquiry',initialFee:q.fee,minimumFee:Math.floor(q.fee*(q.key==='key'?.97:q.key==='listed'?.86:.9)/1000)*1000,fee:q.fee,salary:q.salary,days:q.days,role:q.role,offeredFee:null,offeredSalary:null,offeredDays:null,offeredRole:null,clubRounds:0,playerRounds:0,message:'',history:[]};
   if(d.source===null&&d.fee>this.available())return this.fail('Недостаточно свободного бюджета для подписного бонуса.');
-  m.deals.push(d);if(d.source!==null)d.due=this.next(d);this.note(d,d.source===null?'Свободный агент: можно отправить предложение личного контракта.':'Запрос условий отправлен. Ответ клуба через 1–3 дня.');this.refresh();return d;
+  m.deals.push(d);if(d.source!==null)d.due=this.next(d);
+  this.note(d,d.source===null?'Свободный агент: можно отправить предложение личного контракта.':opening?'Запрос условий отправлен.':'Запрос условий отправлен. Ответ клуба через 1–3 дня.');
+  if(opening)this.tick(d);this.refresh();return d;
  },
  proposeClub(id,fee){const d=this.get(id);if(!d||d.stage!=='club_terms'||locked())return false;if(!this.current(d))return false;const problem=this.check(d);if(problem){this.close(d,'invalid',problem);this.refresh();return false;}
   if(!Number.isSafeInteger(fee)||fee<=0||fee>100000000)return this.fail('Введите корректную сумму предложения.');if(fee>Math.max(0,S.budget-this.reserved(id)))return this.fail('Предложение превышает свободный бюджет.');
-  d.offeredFee=fee;d.clubRounds++;d.stage='club_pending';d.due=this.next(d);d.expires=Math.max(d.expires,d.due+3);this.note(d,'Предложение '+cash(fee)+' отправлено клубу.');this.refresh();return true;
+  d.offeredFee=fee;d.clubRounds++;d.stage='club_pending';d.due=this.next(d);d.expires=Math.max(d.expires,d.due+3);this.note(d,'Предложение '+cash(fee)+' отправлено клубу.');if(d.due===S.day)this.tick(d);this.refresh();return true;
  },
  acceptClub(id){const d=this.get(id);if(!d||d.stage!=='club_terms'||locked())return false;if(!this.current(d))return false;const reason=this.check(d)||this.status(S.players[d.player]).reason&&this.status(S.players[d.player]).key==='keep'&&this.status(S.players[d.player]).reason;if(reason){this.close(d,'invalid',reason);this.refresh();return false;}
   if(d.fee>Math.max(0,S.budget-this.reserved(id)))return this.fail('Недостаточно свободного бюджета для резервирования суммы.');d.stage='club_agreed';d.due=null;this.note(d,'Условия клуба приняты. '+cash(d.fee)+' зарезервировано до завершения переговоров.');this.refresh();return true;
@@ -58,10 +64,10 @@ const Market7={
  proposeContract(id,salary,days,role){const d=this.get(id);if(!d||!['club_agreed','player_counter'].includes(d.stage)||locked())return false;if(!this.current(d))return false;const problem=this.check(d);if(problem){this.close(d,'invalid',problem);this.refresh();return false;}
   if(!Number.isSafeInteger(salary)||salary<1000||salary>1000000||![180,365,730,1095].includes(days)||!['starter','rotation'].includes(role))return this.fail('Проверьте зарплату, срок и роль контракта.');
   if(d.fee>Math.max(0,S.budget-this.reserved(id)))return this.fail('Для сделки больше не хватает свободного бюджета.');
-  d.offeredSalary=salary;d.offeredDays=days;d.offeredRole=role;d.playerRounds++;d.stage='player_pending';d.due=this.next(d);d.expires=Math.max(d.expires,d.due+3);this.note(d,'Предложен контракт: '+cash(salary)+'/нед., '+days+' дней, '+(role==='starter'?'основа':'ротация')+'.');this.refresh();return true;
+  d.offeredSalary=salary;d.offeredDays=days;d.offeredRole=role;d.playerRounds++;d.stage='player_pending';d.due=this.next(d);d.expires=Math.max(d.expires,d.due+3);this.note(d,'Предложен контракт: '+cash(salary)+'/нед., '+days+' дней, '+(role==='starter'?'основа':'ротация')+'.');if(d.due===S.day)this.tick(d);this.refresh();return true;
  },
  cancel(id){const d=this.get(id);if(!this.active(d))return false;this.close(d,'cancelled','Переговоры отменены. Зарезервированная сумма освобождена.');this.refresh();return true;},
- tick(){const m=S.market7;if(!m)return;let changed=false;for(const d of m.deals){if(!this.active(d))continue;const error=this.check(d);if(error){this.close(d,'invalid',error);changed=true;continue;}if(S.day>d.expires){this.close(d,'expired','Срок предложения истёк. Сумма освобождена.');changed=true;continue;}if(d.due===null||d.due>S.day)continue;
+ tick(deal=null){const m=S.market7;if(!m)return;let changed=false;for(const d of deal?[deal]:m.deals){if(!this.active(d))continue;const error=this.check(d);if(error){this.close(d,'invalid',error);changed=true;continue;}if(S.day>d.expires){this.close(d,'expired','Срок предложения истёк. Сумма освобождена.');changed=true;continue;}if(d.due===null||d.due>S.day&&!this.openingAme(S.players[d.player]))continue;
    const p=S.players[d.player],status=this.status(p);changed=true;
    if(['inquiry','club_pending'].includes(d.stage)){
     if(status.key==='keep'){this.close(d,'rejected',status.reason);continue;}
@@ -81,10 +87,18 @@ const Market7={
   const sourceStatus=this.status(p);if(sourceStatus.key==='keep'){this.close(d,'invalid',sourceStatus.reason);this.refresh();return false;}
   const wants=this.wants(p,d.role);if(wants)return this.fail(wants);if(d.fee>Math.max(0,S.budget-this.reserved(id)))return this.fail('Недостаточно свободных средств с учётом других согласованных сделок.');
   if(owned().filter(q=>!q.active&&!q.retired).length>=3)return this.fail('В резерве уже три игрока. Освободите место перед подписанием.');
-  const from=p.team,wasActive=p.active,replacement=from!==null&&wasActive?this.replacement(p):null;
-  if(from!==null&&wasActive&&!replacement)return this.fail('Продавец больше не располагает заменой. Сделка отложена.');
-  const repFee=typeof Live102!=='undefined'&&replacement?.team===null?Live102.price(replacement):0;
-  if(repFee&&(funds13(from)+d.fee-repFee<Live102.reserve(from)+replacement.salary*1.12*4||Live102.playerReason(replacement,from,replacement.salary*1.12)))return this.fail('Продавцу не хватает средств или согласия игрока для замены.');
+  const from=p.team,wasActive=p.active,opening=this.openingAme(p);
+  let replacement=from!==null&&wasActive?this.replacement(p):null;
+  let repFee=typeof Live102!=='undefined'&&replacement?.team===null?Live102.price(replacement):0;
+  if(repFee&&(funds13(from)+d.fee-repFee<Live102.reserve(from)+replacement.salary*1.12*4||Live102.playerReason(replacement,from,replacement.salary*1.12))){
+   if(!opening)return this.fail('Продавцу не хватает средств или согласия игрока для замены.');
+   replacement=null;repFee=0;
+  }
+  if(from!==null&&wasActive&&!replacement){
+   if(!opening)return this.fail('Продавец больше не располагает заменой. Сделка отложена.');
+   // Use the ordinary academy fallback so the seller always retains a full lineup.
+   replacement=academy(null,p.role);
+  }
   const source=from===null?null:structuredClone(S.teams[from]);
   // All failure-prone negotiation checks precede financial and roster effects.
   pay13(S.club,-d.fee,(from===null?'Подписной бонус: ':'Трансфер: ')+p.name);if(from!==null)pay13(from,d.fee,'Продажа игрока: '+p.name);
