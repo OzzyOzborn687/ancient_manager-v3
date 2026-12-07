@@ -9,6 +9,9 @@ const EPT104={
  confirmationDays:7,
  seeds:[['Team Spirit',6000],['Team Liquid',5600],['Xtreme Gaming',5200],['BetBoom Team',4800],['PARIVISION',4500],['Team Yandex',4200],['Aurora Gaming',3800],['GamerLegion',3400],['Natus Vincere',3000],['OG',2700],['1w Team',2400],['LGD Gaming',2100],['Team Tidebound',1800],['Xipto Esports',1500],['PlayTime',1200],['Conventus Stellarum',1000]],
  blast:['Team Spirit','Xtreme Gaming','Team Liquid','BetBoom Team','Team Yandex','PARIVISION','Aurora Gaming','Natus Vincere','GamerLegion','OG','1w Team','LGD Gaming'],
+ blastInvites(){
+  return typeof PSG91!=='undefined'&&PSG91.playing()?this.blast.map(name=>name==='OG'?S.teams[S.club].name:name):this.blast;
+ },
  key(e){
   if(!e||!e.name||e.qualifierFor!=null)return null;
   const series=circuitSeries(e);
@@ -28,7 +31,7 @@ const EPT104={
   if(key==='universe')quotas={EU:1,EEU:1,CN:1,SEA:1,NA:1,SA:1};
   const slots=Object.values(quotas).reduce((sum,n)=>sum+n,0),direct=config.field-slots;
   const fixed=key==='blast',label=fixed?'Прямые инвайты BLAST':'Приглашения по EPT';
-  const note=fixed?'12 согласованных клубов получают прямые инвайты.':topSixEPT?
+  const note=fixed?'12 согласованных клубов получают прямые инвайты. В карьере за PSG клуб занимает место OG.':topSixEPT?
    'Места 1–6 EPT на дату объявления получают инвайты. Если клуб откажется, занят или не соберёт пятёрку к сроку подтверждения, инвайт переходит следующему доступному клубу из того же снимка EPT.':
    direct+' приглашений по очкам EPT на дату объявления.';
   return {...config,quotas,direct,version104:1,season104:true,fixed,label,note,...(topSixEPT?{topSixEPT}:{})};
@@ -56,7 +59,7 @@ const EPT104={
   const blast=S.events.find(other=>other.id!==e.id&&this.key(other)==='blast'&&
    other.qualification?.policy?.fixed&&other.qualification.status==='pending'&&!other.cancelled105&&!other.done&&Qualifiers.overlap(e,other));
   if(!blast)return;
-  for(const row of rows)if(row.busy===null&&this.blast.includes(S.teams[row.team].name))row.busy=blast.id;
+  for(const row of rows)if(row.busy===null&&this.blastInvites().includes(S.teams[row.team].name))row.busy=blast.id;
  },
  allocate(e,rows){
   const q=e.qualification,{eptSnapshot:snapshot,policy:rule}=q,planned=this.policy(e).quotas;
@@ -118,7 +121,7 @@ const EPT104={
  invites(rule,rows,event){
   const byId=new Map(rows.map(row=>[row.team,row]));
   if(rule.fixed || (!rule.season104 && rule.direct===12)){
-   const fixed=this.blast.map(name=>rows.find(r=>S.teams[r.team].name===name));
+   const fixed=this.blastInvites().map(name=>rows.find(r=>S.teams[r.team].name===name));
    return fixed.filter(Boolean).map(row=>({...row,reason:'fixed104',text:'Прямой инвайт BLAST'}));
   }
   // Keep enough eligible clubs in each region to award every reserved slot.
@@ -127,7 +130,7 @@ const EPT104={
   for(const other of S.events){
    if(!event||other.id===event.id||other.done||other.cancelled105||other.qualifierFor!=null||!Qualifiers.overlap(event,other))continue;
    if(other.qualification?.status!=='pending')continue;
-   if(this.key(other)==='blast')for(const name of this.blast)reserved.add(S.teams.find(t=>t.name===name)?.id);
+   if(this.key(other)==='blast')for(const name of this.blastInvites())reserved.add(S.teams.find(t=>t.name===name)?.id);
    if(this.key(other)==='dl' && !Object.keys(rule.quotas).length)
     for(const entry of this.ranking().slice(0,6))reserved.add(entry.team);
   }
@@ -145,9 +148,31 @@ const EPT104={
   }
   return invites;
  },
+ refreshBlastInvite(e){
+  const q=e.qualification;
+  if(!q?.policy?.season104||!q.policy.fixed||!['frozen','complete'].includes(q.status)||
+     e.day<S.day||e.done||e.cancelled105||e.background51||S.active?.event===e.id||e.entrants)return;
+  const psg=S.teams.find(t=>t.psg91),og=S.teams.find(t=>t.name==='OG');
+  if(!psg||!og)return;
+  const managed=S.club===psg.id,from=managed?og.id:psg.id,to=managed?psg.id:og.id;
+  const slot=q.invited.findIndex(r=>r.team===from&&r.reason==='fixed104');
+  if(slot<0||q.invited.some(r=>r.team===to))return;
+  const row=Admissions5.rows(e).find(r=>r.team===to);
+  if(!row)return;
+  if(!q.rows.some(r=>r.team===to))q.rows.push(row);
+  q.invited[slot]={...row,reason:'fixed104',text:'Прямой инвайт BLAST'};
+  q.player={team:S.club,index:q.rows.find(r=>r.team===S.club)?.index??0,invited:q.invited.some(r=>r.team===S.club)};
+  if(q.status==='complete'){
+   const replace=id=>id===from?to:id;
+   q.qualified=q.qualified.map(replace);
+   e.qualified13=[...q.qualified];
+   e.qualification13.invited=e.qualification13.invited.map(replace);
+  }
+ },
  protected(e){return e.done||e.cancelled105||e.background51||S.active?.event===e.id||S.events.some(c=>c.qualifierFor===e.id&&QualifierCalendar91.started(c));},
  install(){if(!S?.v5?.sceneReady)return;this.ensure();for(const e of [...S.events]){
   const key=this.key(e),q=e.qualification;
+  if(key==='blast')this.refreshBlastInvite(e);
   if(!key||this.protected(e)||e.qualified13&&!q)continue;
   if(q?.policy?.season104){
    if(this.topSix(key)&&q.status==='pending'&&!q.policy.topSixEPT)q.policy=this.policy(e);
