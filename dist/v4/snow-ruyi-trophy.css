@@ -1,0 +1,15 @@
+.trophy-snow-ruyi4b{
+ display:block;width:min(100%,var(--snow-ruyi-trophy-size,210px));aspect-ratio:1;object-fit:contain;
+ flex:none;margin-inline:auto;filter:drop-shadow(0 6px 9px #0008);
+}
+.trophy-stage4b[data-trophy="snowRuyi"]{padding:10px 12px 22px;cursor:zoom-in}
+.trophy-stage4b[data-trophy="snowRuyi"] .trophy-plinth4b{display:none}
+.trophy-stage4b.detail[data-trophy="snowRuyi"]{--snow-ruyi-trophy-size:320px;min-height:0;padding:12px;cursor:default}
+.trophy-acl-preview4b .trophy-stage4b[data-trophy="snowRuyi"]{--snow-ruyi-trophy-size:138px;min-height:156px;padding:4px 6px 15px}
+.rd-trophy .trophy-snow-ruyi4b,.gf52-cup .trophy-snow-ruyi4b{--snow-ruyi-trophy-size:160px}
+.mb-achievement .trophy-snow-ruyi4b,.nb-gold-cup .trophy-snow-ruyi4b{--snow-ruyi-trophy-size:140px}
+.vale-visual .trophy-snow-ruyi4b{--snow-ruyi-trophy-size:180px}
+@media(max-width:600px){
+ .trophy-acl-preview4b .trophy-stage4b[data-trophy="snowRuyi"]{min-height:107px}
+ .vale-visual .trophy-snow-ruyi4b{--snow-ruyi-trophy-size:120px}
+}
