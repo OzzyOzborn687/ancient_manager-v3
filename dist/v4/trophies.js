@@ -15,6 +15,7 @@ const TROPHIES4B={
  elite:{atlas:1,col:1,row:1,label:'Elite League LAN',reference:'Elite League Season 2 · Лима, 2024',source:'https://www.championat.com/cybersport/article-5711330-istoriya-team-liquid-eto-chempiony-the-international-2024-po-dote.html'},
  wallachiaAxes:{atlas:1,col:2,row:1,label:'PGL Wallachia · ранний кубок',reference:'PGL Wallachia Season 1 · скрещённые топоры',source:'https://escharts.com/pt/news/highest-earning-dota-2-esports-players'},
  onlineGreen:{atlas:1,col:3,row:1,label:'Онлайн-трофей',original:true},
+ dream:{label:'DreamLeague',original:true,file:'assets/trophies/dreamleague-standard.webp'},
  acl:{label:'Asian Champions League',original:true,file:'assets/trophies/acl-2027.webp'},
  pending:{label:'Изображение кубка уточняется',pending:true}
 };
@@ -25,7 +26,8 @@ const Trophy4B={
   if(series==='ДРУГИЕ')series=['BETBOOM DACHA','RIYADH MASTERS','ESPORTS WORLD CUP','GAMES OF THE FUTURE','ELITE LEAGUE','1WIN SERIES','CLAVISION','ASIAN CHAMPIONS LEAGUE'].find(key=>name.includes(key))||series;
   if(Qualifiers.isRegional(e))return {key:'pending',kind:'invite'};
   if(series==='ASIAN CHAMPIONS LEAGUE'||/ASIAN CHAMPIONS LEAGUE/.test(name))return {key:'acl',kind:'original'};
-  const online=(/ОНЛАЙН|ONLINE/.test(venue)&&!venue.includes('/'))||series==='DREAMLEAGUE'||series==='1WIN SERIES'||(!venue&&series==='FISSURE'&&/UNIVERSE|SPECIAL/.test(name));
+  if(series==='DREAMLEAGUE'||/\bDREAMLEAGUE\b/.test(name))return {key:'dream',kind:'original'};
+  const online=(/ОНЛАЙН|ONLINE/.test(venue)&&!venue.includes('/'))||series==='1WIN SERIES'||(!venue&&series==='FISSURE'&&/UNIVERSE|SPECIAL/.test(name));
   if(online)return {key:series==='1WIN SERIES'?'onlineGreen':'online',kind:'online'};
   if(series==='THE INTERNATIONAL')return {key:'aegis',kind:'reference'};
   if(series==='PGL WALLACHIA'){
@@ -49,9 +51,22 @@ const Trophy4B={
   const id=e.champion??(e.place===1?S.club:null);
   return id==null?null:S.teams[id]||null;
  },
+ dreamSeason(e){
+  const n=Number(/\bDreamLeague\s+(?:Season\s+|S\s*)?(\d+)\b/i.exec(e?.name||'')?.[1]??e?.season);
+  return Number.isSafeInteger(n)&&n>0?n:null;
+ },
+ archiveArt(record){
+  const e=S.events.find(e=>e.id===record.event),name=record.eventName||record.name||'';
+  if(record.trophy==='dream'||/\bDREAMLEAGUE\b/i.test(e?.name||name))return this.sprite('dream',e||{name});
+  return this.sprite(record.trophy);
+ },
  sprite(key,e){
   const t=TROPHIES4B[key];if(t.pending)return '<span class="trophy-unverified4b">'+this.mark()+'<span>Изображение<br>уточняется</span></span>';
-  if(t.file){
+  if(key==='dream'){
+   const season=this.dreamSeason(e);
+   return '<span class="trophy-dream4b"><img src="'+t.file+'" alt="'+esc(t.label)+'"><span class="trophy-dream-engraving4b"><small>DREAMLEAGUE</small>'+(season?'<strong>SEASON '+season+'</strong>':'')+'</span></span>';
+  }
+  if(key==='acl'){
    const champion=this.champion(e),name=champion?.name||'';
    return '<span class="trophy-acl4b"><img src="'+t.file+'" alt="'+esc(t.label)+'"><span class="trophy-acl-engraving4b"><small>ASIAN CHAMPIONS LEAGUE</small><span>2027</span>'+(name?'<strong title="'+esc(name)+'">'+esc(name)+'</strong>':'')+'</span></span>';
   }
@@ -65,17 +80,18 @@ function openTrophy4B(id){
  const e=S.events.find(e=>e.id===id);if(!e)return;
  const s=Trophy4B.select(e),t=TROPHIES4B[s.key];
  const champion=Trophy4B.champion(e);
- const result=s.key==='acl'?(e.done?date(awardDay20(e))+' · '+(champion?'Чемпион: '+esc(champion.name):'Чемпион не записан'):'Имя чемпиона появится после финала.'):date(awardDay20(e))+' · Чемпион: '+esc(S.teams[e.champion??S.club]?.name||my().name);
+ const result=t.file?(e.done?date(awardDay20(e))+' · '+(champion?'Чемпион: '+esc(champion.name):'Чемпион не записан'):'Имя чемпиона появится после финала.'):date(awardDay20(e))+' · Чемпион: '+esc(S.teams[e.champion??S.club]?.name||my().name);
  const note=t.pending?'Титул сохранён. Подтверждённое изображение кубка этого турнира пока не найдено; показана нейтральная памятная табличка.':t.original?'Авторский игровой трофей'+(s.kind==='online'?' для онлайн-серии.':'.'):'Игровая иллюстрация по фотографии реального трофея. Источник: '+t.reference+'. Для смоделированных выпусков используется этот подтверждённый образец серии.';
- openModal('<div class="trophy-detail4b"><span class="eyebrow">ЗАЛ НАГРАД</span><h2>'+esc(e.name)+'</h2><div class="trophy-stage4b detail"'+(s.key==='acl'?' data-trophy="acl"':'')+'>'+Trophy4B.sprite(s.key,e)+'<span class="trophy-plinth4b" aria-hidden="true"></span></div><p>'+result+'</p><p class="sub">'+esc(note)+'</p>'+(t.source?'<a href="'+t.source+'" target="_blank" rel="noopener">Фотоисточник трофея ↗</a>':'')+'<div class="actions">'+btn('Закрыть','closeModal()')+(s.key==='acl'&&page==='bracket'?'':btn('Открыть турнир',"closeModal();showBracket("+id+")",true))+'</div></div>');
+ openModal('<div class="trophy-detail4b"><span class="eyebrow">ЗАЛ НАГРАД</span><h2>'+esc(e.name)+'</h2><div class="trophy-stage4b detail"'+(t.file?' data-trophy="'+s.key+'"':'')+'>'+Trophy4B.sprite(s.key,e)+'<span class="trophy-plinth4b" aria-hidden="true"></span></div><p>'+result+'</p><p class="sub">'+esc(note)+'</p>'+(t.source?'<a href="'+t.source+'" target="_blank" rel="noopener">Фотоисточник трофея ↗</a>':'')+'<div class="actions">'+btn('Закрыть','closeModal()')+(t.file&&page==='bracket'?'':btn('Открыть турнир',"closeModal();showBracket("+id+")",true))+'</div></div>');
 }
-const bracketBeforeAcl4B=bracketView;
+const bracketBeforePrizePreview4B=bracketView;
 bracketView=function(...args){
- const html=bracketBeforeAcl4B.apply(this,args);
+ const html=bracketBeforePrizePreview4B.apply(this,args);
  const e=S.events.find(e=>e.id===(selectedBracket??S.active?.event))||S.events.find(e=>!e.done)||S.events.at(-1);
- if(!e||Trophy4B.select(e).key!=='acl')return html;
+ if(!e)return html;
+ const t=TROPHIES4B[Trophy4B.select(e).key];if(!t.file)return html;
  const winner=Trophy4B.champion(e);
- const panel='<section class="panel trophy-acl-preview4b">'+Trophy4B.art(e)+'<div><span class="eyebrow">ТРОФЕЙ ТУРНИРА</span><h2>Asian Champions League</h2><p class="sub">'+(winner?'Чемпион: '+esc(winner.name):e.done?'Чемпион не записан':'Имя чемпиона появится после финала.')+'</p></div></section>';
+ const panel='<section class="panel trophy-acl-preview4b">'+Trophy4B.art(e)+'<div><span class="eyebrow">ТРОФЕЙ ТУРНИРА</span><h2>'+esc(t.label)+'</h2><p class="sub">'+(winner?'Чемпион: '+esc(winner.name):e.done?'Чемпион не записан':'Имя чемпиона появится после финала.')+'</p></div></section>';
  const controls='<div class="neon-tournament-controls">';
  return html.includes(controls)?html.replace(controls,()=>panel+controls):html+panel;
 };

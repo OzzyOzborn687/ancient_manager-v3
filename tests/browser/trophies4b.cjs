@@ -15,7 +15,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
     ['BLAST SLAM','BLAST Slam IV','Онлайн / Сингапур','blast'],
     ['ESL ONE','ESL One Bangkok','Бангкок','esl'],
     ['ESPORTS WORLD CUP','Esports World Cup 2026','Эр-Рияд','ewc'],
-    ['DREAMLEAGUE','DreamLeague Season 30','Онлайн','online'],
+    ['DREAMLEAGUE','DreamLeague Season 30','Онлайн','dream'],
     ['BETBOOM DACHA','BetBoom Dacha Dubai 2026','Дубай','dachaDubai'],
     ['BETBOOM DACHA','BetBoom Dacha Belgrade 2026','Белград','dachaBelgrade'],
     ['FISSURE','FISSURE Playground 1','Белград','fissure'],
@@ -75,6 +75,27 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
   await page.evaluate(()=>{S.events=S.events.filter(e=>!Qualifiers.isRegional(e));save()});await page.evaluate(()=>saveQueue);await page.reload();await page.waitForFunction(()=>window.ancientStartup?.ready);await page.evaluate(()=>{awardYear20=2026;go('trophies')});assert.equal(await page.locator('.trophy-gallery4b>article').count(),18);assert(await page.evaluate(()=>validSave(S)));
   assert.equal(await page.locator('button[data-trophy="acl"] .trophy-acl-engraving4b strong').textContent(),await page.evaluate(()=>my().name),'champion engraving survives reload');
   await page.evaluate(()=>{awardClub20=2;go('trophies')});assert((await page.locator('#app').innerText()).toLowerCase().includes('трофеи впереди'));assert.equal(await page.locator('.trophy-empty4b').count(),1);
+  const dream=page.locator('button[data-trophy="dream"]');
+  await page.evaluate(()=>{awardClub20=S.club;awardYear20=2026;go('trophies')});
+  assert.equal(await dream.locator('.trophy-dream-engraving4b strong').textContent(),'SEASON 30');
+  await dream.click();
+  const dlDetail=page.locator('#modal .trophy-dream4b');
+  assert.equal(await dlDetail.locator('strong').textContent(),'SEASON 30');
+  assert(await dlDetail.locator('img').evaluate(async el=>{await el.decode();const c=document.createElement('canvas');c.width=c.height=el.naturalWidth;const g=c.getContext('2d');g.drawImage(el,0,0);return el.naturalWidth>=500&&g.getImageData(0,0,1,1).data[3]===0;}));
+
+  await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+  assert(await page.evaluate(()=>{
+   const legacy=S.events.find(e=>e.series==='DREAMLEAGUE');
+   return Trophy4B.archiveArt({event:legacy.id,trophy:'online'}).includes('SEASON 30')&&
+    Trophy4B.archiveArt({eventName:'DreamLeague Season 33',trophy:'online'}).includes('SEASON 33')&&
+    Trophy4B.dreamSeason({name:'DreamLeague',season:34})===34&&
+    Trophy4B.dreamSeason({name:'DreamLeague'})===null;
+  }));
+  await page.evaluate(()=>{
+   const e=S.events.find(e=>e.series==='DREAMLEAGUE');
+   e.name='DreamLeague Season 31';e.season=30;showBracket(e.id);
+  });
+  assert.equal(await page.locator('.trophy-acl-preview4b .trophy-dream-engraving4b strong').textContent(),'SEASON 31');
   await page.evaluate(()=>{
    fresh();S.calendar21.installedDay=100000;
    const e=S.events.find(e=>e.series==='ASIAN CHAMPIONS LEAGUE');
@@ -107,6 +128,24 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
   await page.evaluate(id=>showBracket(id),saved.id);
   assert.equal(await preview.locator('.trophy-acl-engraving4b strong').textContent(),await page.evaluate(()=>my().name));
   assert(await page.evaluate(data=>validSave(S)&&S.budget===data.budget&&S.day===data.day&&S.events.find(e=>e.id===data.id).champion===data.champion,saved));
-  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);console.log('PASS V4.0 B browser: 18 trophy mappings, transparent local assets, 320/390/768/1440, read-only render, zoom/source, honest pending/online labels, club/year filters, invites, bracket, ACL preview/final/recap/engraving, save/reload and empty hall');
+  // A normal calendar edition from the career, not just the mapping fixtures above.
+  const real=await page.evaluate(()=>{
+   fresh();S.calendar21.installedDay=100000;
+   const e=S.events.find(e=>e.series==='DREAMLEAGUE'&&Trophy4B.dreamSeason(e)===30);
+   if(!e)throw Error('Missing DreamLeague 30');
+   showBracket(e.id);return {id:e.id,budget:S.budget,day:S.day};
+  });
+  const dlPreview=page.locator('.trophy-acl-preview4b');
+  assert.equal(await dlPreview.locator('strong').textContent(),'SEASON 30');
+  await dlPreview.getByRole('button').click();
+  await page.locator('#modal .trophy-dream4b img').evaluate(el=>el.decode());
+  await page.screenshot({path:dir+'/dreamleague-s30-mobile.png'});
+  await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+  await page.evaluate(async()=>{save();await saveQueue});
+  await page.reload();await page.waitForFunction(()=>window.ancientStartup?.ready);
+  await page.evaluate(id=>showBracket(id),real.id);
+  assert.equal(await dlPreview.locator('strong').textContent(),'SEASON 30');
+  assert(await page.evaluate(data=>validSave(S)&&S.budget===data.budget&&S.day===data.day,real));
+  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);console.log('PASS V4.0 B browser: 18 trophy mappings, transparent local assets, 320/390/768/1440, read-only render, zoom/source, honest pending/online labels, club/year filters, invites, bracket, ACL preview/final/recap/engraving and DreamLeague seasonal engraving, save/reload and empty hall');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,19 @@
+.trophy-dream4b {
+ position:relative;display:block;width:min(100%,var(--dream-trophy-size,210px));aspect-ratio:1;
+ container-type:inline-size;flex:none;margin-inline:auto;filter:drop-shadow(0 6px 9px #0008);
+}
+.trophy-dream4b > img {display:block;width:100%;height:100%;object-fit:contain}
+.trophy-dream-engraving4b {
+ position:absolute;inset:83.2% 31% 8% 31%;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:.45cqw;color:#ebce91;text-shadow:0 1px 1px #000;
+ font:600 3.35cqw/1 Georgia,serif;text-align:center;pointer-events:none;white-space:nowrap;
+}
+.trophy-dream-engraving4b > small {font-size:2.55cqw;letter-spacing:.08em}
+.trophy-dream-engraving4b > strong {font-weight:600;letter-spacing:.04em}
+.trophy-stage4b[data-trophy="dream"] {padding:12px 12px 22px;cursor:zoom-in}
+.trophy-stage4b[data-trophy="dream"] .trophy-plinth4b {display:none}
+.trophy-stage4b.detail[data-trophy="dream"] {--dream-trophy-size:320px;min-height:0;padding:12px;cursor:default}
+.trophy-acl-preview4b .trophy-stage4b[data-trophy="dream"] {--dream-trophy-size:138px;min-height:156px;padding:4px 6px 15px}
+.rd-trophy .trophy-dream4b {--dream-trophy-size:160px}
+.mb-achievement .trophy-dream4b,.nb-gold-cup .trophy-dream4b {--dream-trophy-size:140px}
+@media(max-width:600px){.trophy-acl-preview4b .trophy-stage4b[data-trophy="dream"] {min-height:107px}}
