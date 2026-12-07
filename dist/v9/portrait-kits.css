@@ -19,9 +19,12 @@
  transform:none;
 }
 .portrait20 .portrait-kit img[hidden],.m7-portrait .portrait-kit img[hidden]{display:none}
-.v9-player:hover .portrait20 .portrait-kit img{transform:none}
-.v9-player .portrait20:has(.portrait-kit){top:26px;bottom:89px}
-.v9-player:has(.portrait-kit) .v9-rating{z-index:3}
-@media (min-width:801px){
- .v9-player:has(.portrait-kit) .g6-select{height:367px}
+.v9-player .portrait20 .portrait-kit {
+ transform-origin:center bottom;
+ transition:transform .22s;
+}
+.v9-player:hover .portrait20 .portrait-kit {transform:scale(1.035)}
+.v9-player:hover .portrait20 .portrait-kit img {transform:none}
+@media (prefers-reduced-motion:reduce) {
+ .v9-player .portrait20 .portrait-kit {transition:none}
 }
