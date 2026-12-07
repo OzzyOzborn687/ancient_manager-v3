@@ -269,8 +269,6 @@ td { color:#d7d2df; border-bottom-color:#2f484d; font-size:15px; }
 .feed-event { color:#c6b7d0; }.feed-event.kill { color:#cdf7ff; }.feed-event.order { color:#b7ff96; }
 .tower { background:#17301f; border-color:#91ca71; color:#d8ffbf; }.tower.destroyed { background:#251526; color:#768b8f; border-color:#3b5d64; }
 .gold-chart { background:#0b1015; border-color:#355359; }
-.ti-banner { background:linear-gradient(135deg,#132124,#122013); border-color:#62cee4; }
-.ti-banner h2 { color:#7de9ff; }
 .dossier20,.profile-nick20,.overall20,.person-card20,.trophy-card20,.person-content20 { background-color:#11131b; color:#e9e1ef; }
 .dossier20 dd,.dossier20 h2,.person-card20 h2 { color:#eee; }.dossier20 dt { color:#a98ab3; }
 .neon-title-row .tag { align-self:center; }

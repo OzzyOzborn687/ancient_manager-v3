@@ -189,7 +189,7 @@ async function boot(){
  // Do not write a partially migrated career if startup fails.
  recoveryBlocked=true;await initStorage();
  let raw=STORE_CACHE.get(KEY),current=decodePacket(raw),candidates=[readSnapshot(KEY+'-previous'),readSnapshot('ancient-manager-backup'),...Array.from({length:5},(_,i)=>readSnapshot(slotKey(i)))].filter(Boolean).sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt)),loaded=current||candidates[0],unreadable=false;
- if(loaded){S=structuredClone(loaded.state);migrate();if(typeof applyTIRewind==='function')await applyTIRewind(loaded);selectedBracket=S.active?.event??null;tournamentTab=S.active?.phase==='groups'?'groups':'playoffs';page=S.active?.live?'match':'home';render();if(!current)toast('Основная копия недоступна. Карьера восстановлена из резервного сохранения.')}
+ if(loaded){S=structuredClone(loaded.state);migrate();selectedBracket=S.active?.event??null;tournamentTab=S.active?.phase==='groups'?'groups':'playoffs';page=S.active?.live?'match':'home';render();if(!current)toast('Основная копия недоступна. Карьера восстановлена из резервного сохранения.')}
  else if(raw){unreadable=true;fresh();openModal(`<h2>Старое сохранение не удалось прочитать</h2><p>Игра не перезаписывает его. Можно скачать исходную копию, загрузить JSON или код, либо начать новую карьеру.</p><div class="actions">${btn('Скачать исходное сохранение','downloadStartupSave()')}${btn('Вставить код','importCode()',true)}${btn('Начать новую','allowNewCareer()')}</div>`)}
  else fresh();
  if(!unreadable){recoveryBlocked=false;save();}

@@ -53,11 +53,3 @@ const sponsorRender4A=render;
 render=function(...args){Sponsor4A.install();const r=sponsorRender4A(...args);if(!S)return r;if(page==='sponsors'&&!busy13&&!S.practice13)$('app').innerHTML=Sponsor4A.view();$('broadcastStatus33c').innerHTML=$('broadcastStatus33c').innerHTML.replace('V4.0 / ARENA','V4.0 A / ARENA');Sponsor4A.showNotice();return r;};
 const sponsorValid4A=validSave;
 validSave=function(x){return Sponsor4A.valid(x)&&sponsorValid4A(x);};
-
-function resetSponsorsAfterRewind4A(){
- if(!S.sponsors4a||S.tiRecovery?.mode!=='restart')return;
- const done=id=>S.events.some(e=>e.id===id&&e.done);
- for(const c of Object.values(S.sponsors4a.clubs)){c.raises=(c.raises||[]).filter(r=>r.day<S.day&&done(r.event));c.level=c.raises.at(-1)?.to||0;c.raisedDay=c.raises.at(-1)?.day??null;}
- S.sponsors4a.notices=S.sponsors4a.notices.filter(n=>n.day<S.day&&done(n.event));
- S.sponsors4a.existingResults=S.sponsors4a.existingResults.filter(done);
-}

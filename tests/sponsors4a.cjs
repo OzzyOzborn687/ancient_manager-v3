@@ -16,10 +16,3 @@ assert(run(`(()=>{sponsorFixture4A();title4A(1001);title4A(1002);S=JSON.parse(JS
 assert(run(`(()=>{sponsorFixture4A();title4A(1001);title4A(1002);acknowledgeSponsor4A(1002);const x=JSON.parse(JSON.stringify(S));x.sponsors4a.clubs[S.club].level=9;return !Sponsor4A.pending()&&!validSave(x)})()`),'acknowledgement persists and bad tiers are rejected');
 assert(run(`(()=>{sponsorFixture4A();const e={id:2001,name:'Actual finish',series:'FISSURE',day:0,duration:1,pool:1000000,qualified13:[0,1,2,3,4,5,6,7]};S.events.push(e);const a={event:e.id,entrants:[0,1,2,3,4,5,6,7],schedule:[{id:0,pair:[0,1],w:S.club,score:'2:0',bo:3}],placements:Object.fromEntries([0,1,2,3,4,5,6,7].map(id=>[id,id===S.club?1:9])),seeds:{}};finishEvent6(a);const once=S.budget;finishEvent6(a);return e.sponsor4a?.bonus===100000&&once===S.budget&&S.ledger.some(r=>r.text.includes('спонсорская премия'))})()`),'real tournament settlement pays sponsor premium exactly once');
 console.log('PASS V4.0 A sponsors: actual weekly payments, title premium, 90-day levels, caps, notifications, AI, exclusions and save idempotency');
-
-(async()=>{
- run(`sponsorFixture4A();S.events.push({id:9000,name:'THE INTERNATIONAL 2027',series:'THE INTERNATIONAL',day:10,duration:14,pool:30000000});S.day=11;title4A(9001);S.day=12;title4A(9002);beforeRewind4A=S.budget;persist=async()=>({ok:true});saveQueue=Promise.resolve();`);
- assert(await run(`applyTIRewind(null,{force:true})`));
- assert(run(`S.budget===beforeRewind4A-200000&&!S.events.find(e=>e.id===9001).sponsor4a&&Sponsor4A.club(S.club).level===0&&!Sponsor4A.pending()&&validSave(S)`),'TI restart reverses removed title premiums and tiers');
- console.log('PASS sponsor premiums and contract levels roll back with removed TI results');
-})().catch(e=>{console.error(e);process.exitCode=1});

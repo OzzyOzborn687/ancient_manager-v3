@@ -25,7 +25,7 @@ function neonInlineMatch(n,a,active){
  return '<article class="neon-inline-match" data-match-id="'+n.id+'"><div class="neon-node-head">'+esc(n.label)+' · BO'+n.bo+'</div>'+neonMatchContents(n,a,active)+'</article>';
 }
 function neonMatchNode(n,a,active,pos){
- const live=active&&n.id===a.cursor,label=n.championship?'ГРАНД-ФИНАЛ':n.label;
+ const live=active&&n.id===a.cursor,label=n.championship&&n.label!=='Финал'?'ГРАНД-ФИНАЛ':n.label;
  return '<article class="neon-node '+(live?'playing ':'')+(n.championship?'neon-champion-card':'')+'" data-match-id="'+n.id+'" data-championship="'+!!n.championship+'" style="left:'+pos.x+'px;top:'+pos.y+'px;width:'+pos.w+'px;height:'+pos.h+'px"><div class="neon-node-inner"><div class="neon-node-head">'+esc(label)+' · BO'+n.bo+'</div>'+neonMatchContents(n,a,active)+'</div></article>';
 }
 function neonConnector(x1,y1,x2,y2,kind){
@@ -70,11 +70,12 @@ function neonSwissData(a,f){
   for(const n of a.schedule.filter(n=>n.groupMatch&&n.swissRound===round&&n.score)){
    const pair=n.pair.map(v=>neonSlot(a,v).id),scores=n.score.split(':').map(Number);
    if(scores[0]===scores[1])continue; // Current Swiss formats are BO3 without draws.
-   pair.forEach((id,i)=>{const r=records.get(id);if(!r||(r.w===4&&r.l===0))return;r[scores[i]>scores[1-i]?'w':'l']++;add(r.w+'-'+r.l,id);});
+   pair.forEach((id,i)=>{const r=records.get(id);if(!r||swissStatus6(f,r.w,r.l))return;r[scores[i]>scores[1-i]?'w':'l']++;add(r.w+'-'+r.l,id);});
   }
  }
  const ranked=ranks6(a,ids),complete=a.schedule.filter(n=>n.groupMatch).length>0&&a.schedule.filter(n=>n.groupMatch).every(n=>n.score)&&((a.swissRound||0)>=rounds||a.stage6!=='groups');
- const qualified=new Set((complete?swissSeeds6(a,a.formatKey6==='ti'?3:8):ranked.filter(r=>r.swissQualified)).map(r=>r.id));
+ const qualified=new Set((f.ti?ranked.filter(r=>r.w>=f.winThreshold):
+  complete?swissSeeds6(a,a.formatKey6==='ti'?3:8):ranked.filter(r=>r.swissQualified)).map(r=>r.id));
  const capacities=new Map([['0-0',ids.length]]);
  for(let round=0;round<rounds;round++)for(let losses=0;losses<=round;losses++){const wins=round-losses;if(swissStatus6(f,wins,losses))continue;const count=capacities.get(wins+'-'+losses)||0;for(const key of [(wins+1)+'-'+losses,wins+'-'+(losses+1)])capacities.set(key,(capacities.get(key)||0)+count/2);}
  const columns=[];
@@ -82,10 +83,11 @@ function neonSwissData(a,f){
   const col=[];
   for(let losses=0;losses<=round;losses++){
    const wins=round-losses;
-   if(losses===0&&wins>4||f.lossThreshold&&losses>f.lossThreshold)continue;
+   if(wins>(f.winThreshold??(losses===0?4:rounds))||f.lossThreshold&&losses>f.lossThreshold)continue;
    const key=wins+'-'+losses,list=[...(history.get(key)||[])];
+   if(f.ti&&!capacities.has(key)&&!list.length)continue;
    const status=swissStatus6(f,wins,losses);
-   const slots=Math.max(list.length,Math.ceil(capacities.get(key)||0),2),h=48+slots*18;
+   const slots=Math.max(list.length,Math.ceil(capacities.get(key)||0),2),h=48+slots*30;
    col.push({slots,key,w:wins,l:losses,round,ids:list,h,status,footprint:h+(status?68:0)});
   }
   columns.push(col);
@@ -107,7 +109,7 @@ function neonSwissBoard(a,f,active){
     boxes+='<div class="neon-node neon-terminal '+(b.status==='eliminated'?'eliminated':'')+'" style="left:'+x+'px;top:'+ty+'px;width:'+cardWidth+'px;height:54px"><div class="neon-node-inner"><div class="neon-node-head">'+(b.status==='qualified'?'QUALIFIED':'ELIMINATED')+'</div><p>'+(b.status==='qualified'?'Выход в плей-офф':'Турнир завершён')+'</p></div></div>';
    }
    const rows=b.ids.length?b.ids.map(id=>'<div class="neon-bucket-team '+(id===S.club?'own-team ':'')+(data.qualified.has(id)?'qualified-team':'')+'">'+neonCrest(id)+'<span>'+esc(neonTeamName(id,a))+'</span></div>').join(''):Array.from({length:b.slots},()=>'<div class="neon-placeholder-line"></div>').join('');
-   boxes+='<article class="neon-node '+(b.status==='eliminated'?'eliminated':'')+'" data-record="'+b.key+'" data-round="'+b.round+'" style="left:'+x+'px;top:'+b.y+'px;width:'+cardWidth+'px;height:'+b.h+'px"><div class="neon-node-inner"><div class="neon-node-head">'+b.key+'</div><div class="neon-node-body">'+rows+'</div></div></article>';
+   boxes+='<article class="neon-node neon-swiss-bucket '+(b.status==='eliminated'?'eliminated':'')+'" data-record="'+b.key+'" data-round="'+b.round+'" style="left:'+x+'px;top:'+b.y+'px;width:'+cardWidth+'px;height:'+b.h+'px"><div class="neon-node-inner"><div class="neon-node-head">'+b.key+'</div><div class="neon-node-body">'+rows+'</div></div></article>';
    y+=b.footprint+20;
   }
  });
@@ -119,7 +121,8 @@ function neonSwissBoard(a,f,active){
   }
  }
  const svg='<svg class="neon-connectors" viewBox="0 0 '+width+' '+height+'" aria-hidden="true">'+edges+'</svg>';
- const hint='Swiss BO3: при 4–0 команда выходит в плей-офф. '+(f.lossThreshold?'Три поражения завершают швейцарку для команды. ':'')+
+ const hint=f.ti?'Команды играют BO3 с соперниками с таким же счётом. Четвёртая победа даёт выход в плей-офф, четвёртое поражение завершает турнир.':
+  'Swiss BO3: при 4–0 команда выходит в плей-офф. '+(f.lossThreshold?'Три поражения завершают швейцарку для команды. ':'')+
   'Остальные места распределяются по итоговой таблице.';
  let html=neonGraphFrame('SWISS · ДО '+data.rounds+' РАУНДОВ',width,height,svg+boxes,hint);
  const current=a.schedule.filter(n=>n.groupMatch&&n.swissRound===(a.swissRound||1));
@@ -139,10 +142,11 @@ function neonPlayoffGraph(a,nodes,active,title){
   depth.set(n.id,d);lane.set(n.id,n.championship?'final':lower(n)?'lower':'upper');return d;
  };
  nodes.forEach(n=>visit(n));
- const W=208,H=130,DX=58,DY=40,PX=52,top=76;
+ const split=!!nodes.some(n=>lane.get(n.id)==='lower');
+ const W=224,H=154,DX=58,DY=32,PX=40,top=split?76:36;
  const upperNodes=nodes.filter(n=>lane.get(n.id)==='upper'),lowerNodes=nodes.filter(n=>lane.get(n.id)==='lower');
  const maxCount=items=>Math.max(1,...Array.from(new Set(items.map(n=>depth.get(n.id)))).map(d=>items.filter(n=>depth.get(n.id)===d).length));
- const upperHeight=maxCount(upperNodes)*(H+DY)-DY,lowerTop=top+upperHeight+108;
+ const upperHeight=maxCount(upperNodes)*(H+DY)-DY;
  function layout(items,baseY,laneHeight){
   const levels=[...new Set(items.map(n=>depth.get(n.id)))].sort((a,b)=>a-b);
   for(const d of levels){
@@ -151,32 +155,33 @@ function neonPlayoffGraph(a,nodes,active,title){
     const n=inCol[i],parents=n.pair.filter(v=>v&&typeof v==='object'&&positions.has(v.id)&&lane.get(v.id)===lane.get(n.id));
     const ideal=parents.length?parents.reduce((sum,v)=>sum+positions.get(v.id).y+H/2,0)/parents.length-H/2:baseY+(laneHeight-inCol.length*(H+DY)+DY)/2+i*(H+DY);
     const y=Math.max(baseY,ideal,previous+H+DY);previous=y;
-    positions.set(n.id,{x:PX+d*(W+DX),y,w:W,h:H+(active&&n.id===a.cursor?30:0)});
+    positions.set(n.id,{x:PX+d*(W+DX),y,w:W,h:H});
    }
   }
  }
  layout(upperNodes,top,upperHeight);
+ const lowerTop=Math.max(top,...Array.from(positions.values(),p=>p.y+p.h))+108;
  const lowerHeight=maxCount(lowerNodes)*(H+DY)-DY;layout(lowerNodes,lowerTop,lowerHeight);
  let bottom=Math.max(top+H,...[...positions.values()].map(p=>p.y+p.h));
  for(const n of nodes.filter(n=>lane.get(n.id)==='final')){
   const parents=n.pair.filter(v=>v&&typeof v==='object'&&positions.has(v.id)),y=parents.length?parents.reduce((sum,v)=>sum+positions.get(v.id).y,0)/parents.length:top;
-  positions.set(n.id,{x:PX+depth.get(n.id)*(W+DX),y,w:W,h:H+(active&&n.id===a.cursor?30:0)});bottom=Math.max(bottom,y+H);
+  positions.set(n.id,{x:PX+depth.get(n.id)*(W+DX),y,w:W,h:H});bottom=Math.max(bottom,y+H);
  }
  const width=PX*2+(Math.max(...depth.values())+1)*W+Math.max(...depth.values())*DX,height=Math.max(480,bottom+60);
  let edges='';
- for(const n of nodes)for(const v of n.pair){
+ for(const n of nodes)for(const [slot,v] of n.pair.entries()){
   if(!v||typeof v!=='object'||!positions.has(v.id))continue;
   const s=positions.get(v.id),t=positions.get(n.id);
-  edges+=neonConnector(s.x+s.w,s.y+s.h/2,t.x,t.y+t.h/2,v.out==='l'?'loser':Number.isInteger(a.schedule[v.id]?.w)?'winner-complete':'').replace(' d=',' data-source="'+v.id+'" d=');
+  edges+=neonConnector(s.x+s.w,s.y+s.h/2,t.x,t.y+(slot===0?54:94),v.out==='l'?'loser':Number.isInteger(a.schedule[v.id]?.w)?'winner-complete':'').replace(' d=',' data-source="'+v.id+'" d=');
  }
  const svg='<svg class="neon-connectors" viewBox="0 0 '+width+' '+height+'" aria-hidden="true">'+edges+'</svg>';
- const labels=(upperNodes.length?'<div class="neon-graph-label" style="left:'+PX+'px;top:24px">UPPER BRACKET</div>':'')+(lowerNodes.length?'<div class="neon-graph-label lower" style="left:'+PX+'px;top:'+(lowerTop-40)+'px">LOWER BRACKET</div>':'');
+ const labels=(split&&upperNodes.length?'<div class="neon-graph-label" style="left:'+PX+'px;top:24px">UPPER BRACKET</div>':'')+(lowerNodes.length?'<div class="neon-graph-label lower" style="left:'+PX+'px;top:'+(lowerTop-40)+'px">LOWER BRACKET</div>':'');
  return neonGraphFrame(title||'ПЛЕЙ-ОФФ · DOUBLE ELIMINATION',width,height,svg+labels+nodes.map(n=>neonMatchNode(n,a,active,positions.get(n.id))).join(''));
 }
 function neonStandings(a,ids,f,compact){
  const rows=ranks6(a,ids);
  return '<table class="neon-standings"><thead><tr><th>КОМАНДА</th><th>В–Н–П</th><th>КАРТЫ</th><th>О</th></tr></thead><tbody>'+rows.map((r,i)=>{
-  const upper=f.lower12?4:f.lowerSplit8?2:f.size===4?2:4,lower=f.lower12?6:f.lowerSplit8?4:upper;
+  const upper=f.lower12?4:f.lowerSplit8?2:f.topTwo5?2:f.allEight5||f.regional106?4:f.size===4?2:4,lower=f.lower12?6:f.lowerSplit8?4:upper;
   return '<tr class="'+(r.id===S.club?'own-team ':'')+(i<upper?'advance-upper':i<lower?'advance-lower':'')+'"><td>'+miniClub21(r.id)+'</td><td>'+r.w+'–'+r.d+'–'+r.l+'</td><td>'+r.mf+':'+r.ma+'</td><td>'+r.points+'</td></tr>';
  }).join('')+'</tbody></table>';
 }
@@ -198,7 +203,7 @@ function neonGroupStage(a,f,active){
 }
 function neonBridge(a,key,active){
  let graph=a,nodes=a.schedule.filter(n=>!n.groupMatch&&!isPlayoffV1(n)),preview=false;
- if(!nodes.length&&(key==='blast'||key==='ti')){
+ if(!nodes.length&&(key==='blast'||key==='ti'||key==='ti107')){
   graph={schedule:[]};preview=true;const seed=seedLabel=>({seedLabel});
   if(key==='blast'){
    node6(graph,'BLAST · посев за полуфинал 1',[seed('A1'),seed('D1')]);
@@ -215,14 +220,17 @@ function neonBridge(a,key,active){
 function neonDisplayEvent(e){
  const key=e.formatKey6||formatKey6(e),f=FORMAT6[key],live=S.active?.event===e.id?S.active:null;
  if(live)return {a:live,f,key,active:true,preview:false};
+ const background=e.background51?.state;
+ if(background)return {a:background,f,key,active:false,preview:false};
  const scheduled=Array.isArray(e.schedule6)&&e.schedule6.length;
- const ids=[...(e.entrants||e.qualified13?.slice(0,f.n)||[S.club,...S.teams.filter(t=>t.id!==S.club).slice(0,f.n-1).map(t=>t.id)])];
+ const ids=[...(e.entrants||e.qualified13?.slice(0,f.n)||(f.ti?[]:[S.club,...S.teams.filter(t=>t.id!==S.club).slice(0,f.n-1).map(t=>t.id)]))];
  while(ids.length<f.n)ids.push(-ids.length-1);
  const a={schedule:scheduled?e.schedule6:[],entrants:[...ids],seeds:e.seeds6||Object.fromEntries(ids.map((id,i)=>[id,100-i])),formatKey6:key,groupIds:e.groupIds6,gsl:e.gsl6,swissRound:scheduled?Math.max(0,...e.schedule6.map(n=>n.swissRound||0)):0,cursor:-1,stage6:e.done?'playoffs':'groups'};
  if(!scheduled){
   if(f.kind==='rr')roundRobin6(a,ids,f.size,f.bo);
   else if(f.kind==='gsl')gsl6(a);
   else if(f.kind==='swiss')swissRound6(a);
+  else if(f.kind==='de'&&e.qualified13?.length===8&&f.n===8&&!Qualifiers.isRegional(e))de8_6(a,ids);
  }
  return {a,f,key,active:false,preview:!scheduled};
 }
@@ -245,21 +253,25 @@ bracketView=function(){
  if(!e)return bracketBeforeNeon();
  if((e.done||S.active?.event===e.id)&&e.format&&e.format!=='circuit-v6')return bracketBeforeNeon();
  const view=neonDisplayEvent(e),a=view.a,f=view.f;
- const tab=f.kind==='de'?'playoffs':bracketTabV1==='auto'||!['groups','playoffs'].includes(bracketTabV1)?(view.active&&a.stage6==='playoffs'||e.done?'playoffs':'groups'):bracketTabV1;
- const tabs=(f.kind!=='de'?btn('Групповой этап',"bracketTabV1='groups';render()",tab==='groups'):'')+btn('Плей-офф',"bracketTabV1='playoffs';render()",tab==='playoffs');
+ const ti=isTI(e),regional=f.regional106,hasPlayoffs=!Qualifiers.isRegional(e)||f.kind==='de';
+ const graphTitle=regional?'ПЛЕЙ-ОФФ · НА ВЫБЫВАНИЕ':undefined;
+ const autoTab=e.done||view.active&&a.stage6==='playoffs'?'playoffs':ti&&a.stage6==='ti-elimination'?'elimination':'groups';
+ const tab=!hasPlayoffs?'groups':f.kind==='de'?'playoffs':bracketTabV1==='auto'||!['groups','playoffs',...(ti?['elimination']:[])].includes(bracketTabV1)?autoTab:bracketTabV1;
+ const tabs=(f.kind!=='de'?btn('Групповой этап',"bracketTabV1='groups';render()",tab==='groups'):'')+(ti?btn('Матчи за выход',"bracketTabV1='elimination';render()",tab==='elimination'):'')+(hasPlayoffs?btn('Плей-офф',"bracketTabV1='playoffs';render()",tab==='playoffs'):'');
  let board='';
- if(tab==='groups')board=neonGroupStage(a,f,view.active)+neonBridge(a,view.key,view.active);
+ if(tab==='groups')board=neonGroupStage(a,f,view.active)+(ti?'':neonBridge(a,view.key,view.active));
+ else if(tab==='elimination')board=neonBridge(a,view.key,view.active);
  else{
-  const nodes=a.schedule.filter(isPlayoffV1);
-  if(nodes.length)board=neonPlayoffGraph(a,nodes,view.active);
+  const nodes=f.kind==='de'?a.schedule:a.schedule.filter(isPlayoffV1);
+  if(nodes.length)board=neonPlayoffGraph(a,nodes,view.active,graphTitle);
   else{
    const preview=playoffPreviewV1(view.key);
-   board='<div class="neon-format-note">Схема плей-офф по регламенту турнира. Команды займут указанные слоты после завершения предыдущих этапов.</div>'+neonPlayoffGraph(preview,preview.schedule,false);
+   board='<div class="neon-format-note">Схема плей-офф по регламенту турнира. Команды займут указанные слоты после завершения предыдущих этапов.</div>'+neonPlayoffGraph(preview,preview.schedule,false,graphTitle);
   }
  }
  return head('ТУРНИРНЫЙ ЦЕНТР',esc(e.name),view.active?esc(a.stage):e.done&&e.champion!=null?'Чемпион — '+esc(S.teams[e.champion].name):'Групповой этап и путь к чемпионству',view.active?btn('Мой матч →',"go('match')",true):'')+
  '<div class="neon-tournament-controls"><select aria-label="Турнир" onchange="selectedBracket=+this.value;bracketTabV1=\'auto\';NeonTournament.zoom=\'auto\';render()">'+available.map(v=>'<option value="'+v.id+'" '+(v.id===e.id?'selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select><div class="neon-tournament-tabs">'+tabs+'</div></div>'+
- '<div class="neon-tournament-meta"><span class="tag">'+f.n+' КОМАНД</span><span class="tag">'+(f.kind==='swiss'?'SWISS':f.kind==='rr'?'КРУГОВЫЕ ГРУППЫ':f.kind==='gsl'?'GSL':'DOUBLE ELIMINATION')+'</span><span>Гранд-финал · BO5</span></div>'+
+ '<div class="neon-tournament-meta"><span class="tag">'+f.n+' КОМАНД</span><span class="tag">'+(f.kind==='swiss'?'SWISS':f.kind==='rr'?'КРУГОВЫЕ ГРУППЫ':f.kind==='gsl'?'GSL':'DOUBLE ELIMINATION')+'</span>'+(hasPlayoffs&&(!Qualifiers.isRegional(e)||e.quota===1)?'<span>'+(regional?'Финал':'Гранд-финал')+' · BO5</span>':'')+'</div>'+
  (view.preview?'<div class="neon-format-note">Предварительная схема турнира. Посев и участники уточнятся при жеребьёвке; результаты не назначены.</div>':'')+
  board+'<details class="neon-format-details"><summary>Регламент и источник формата</summary><p>'+esc(f.label)+'</p><p>'+esc(f.note||'')+(e.pairingFallback?' Применён резервный посев в одном из раундов.':'')+'</p>'+(f.url?'<a href="'+f.url+'" target="_blank" rel="noopener">Источник формата ↗</a>':'')+'</details>'+
  (view.active?restPanel6():'');

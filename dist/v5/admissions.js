@@ -13,7 +13,7 @@ const TOURNAMENTS5={
  blast:{field:16,format:'blast',source:'https://bo3.gg/dota2/news/all-participants-blast-slam-ix'},
  dream:{field:16,format:'dreamGroup',source:'https://pro.eslgaming.com/tour/2026/09/introducing-dotas-ept-season-26-27/'},
  esl:{field:16,format:'esl',source:'https://pro.eslgaming.com/tour/2026/09/introducing-dotas-ept-season-26-27/'},
- ti:{field:16,format:'ti',source:'https://www.gosugamers.net/dota2/news/78497-the-international-2026-direct-invites-regional-qualifier-slots-and-schedule-announced'},
+ ti:{field:16,format:'ti107',source:'https://www.gosugamers.net/dota2/news/78497-the-international-2026-direct-invites-regional-qualifier-slots-and-schedule-announced'},
  dacha:{field:12,format:'dacha5',source:'https://www.gosugamers.net/dota2/features/73500-betboom-dacha-belgrade-2024-survival-guide-teams-prizepool-format-broadcasts-and-more'},
  playground:{field:16,format:'pgl',source:'https://www.gosugamers.net/dota2/tournaments/62309-fissure-playground-2'},
  universe:{field:10,format:'ten5',source:'https://t.me/s/fissure_pro_dota2?before=7666'},
@@ -62,7 +62,6 @@ const Admissions5={
   const active=S.events.find(e=>e.id===S.active?.event),parent=active?.qualifierFor;
   for(const e of [...S.events]){
    if(e.done||e.background51||Qualifiers.isRegional(e)||e.id===active?.id||e.id===parent||!e.qualification||(e.qualification.policy?.mandatoryVersion===1||e.qualification.policy?.version104===1))continue;
-   if(isTI(e)&&(e.festivalInvitation||S.tiRecovery?.day===e.day&&['exact','restart'].includes(S.tiRecovery.mode)))continue;
    const policy=this.policy(e);if(!policy)continue;
    const children=S.events.filter(c=>c.qualifierFor===e.id);
    // Played/active qualifiers are part of an already-started competition.
@@ -93,12 +92,8 @@ const Admissions5={
   this.installing=true;
   try{this.migrateAdmissions();this.restoreMandatory();LegacyAdmissions5.repairFuture();for(const e of S.events){
    if(Qualifiers.isRegional(e)||e.done||e.cancelled105||e.background51||e.id===S.active?.event)continue;
-   if(isTI(e)&&e.qualified13&&(e.festivalInvitation||S.tiRecovery?.day===e.day&&['exact','restart'].includes(S.tiRecovery.mode))){
-    if(e.qualification?.majorVersion===5){const children=new Set(Object.values(e.qualification.regionalEvents||{}));e.legacyQualification5=e.qualification;delete e.qualification;S.events=S.events.filter(c=>!children.has(c.id)||c.done||c.id===S.active?.event);}
-    e.formatKey6='ti';continue;
-   }
    if(e.qualification?.majorVersion===5)continue;
-   if(e.qualified13&&!e.qualification)continue; // Explicit legacy/festival fields already accepted by the engine.
+   if(e.qualified13&&!e.qualification)continue; // Explicit legacy fields already accepted by the engine.
    const rule=this.policy(e);if(!rule)continue;e.formatKey6=rule.format;
    delete e.qualified13;delete e.qualification13;
    e.qualification={qualVersion:1,majorVersion:5,status:'pending',mode:'published-rules-v5',policy:structuredClone(rule)};

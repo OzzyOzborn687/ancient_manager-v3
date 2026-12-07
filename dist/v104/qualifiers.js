@@ -148,7 +148,7 @@ const EPT104={
  protected(e){return e.done||e.cancelled105||e.background51||S.active?.event===e.id||S.events.some(c=>c.qualifierFor===e.id&&QualifierCalendar91.started(c));},
  install(){if(!S?.v5?.sceneReady)return;this.ensure();for(const e of [...S.events]){
   const key=this.key(e),q=e.qualification;
-  if(!key||this.protected(e)||e.festivalInvitation||e.qualified13&&!q)continue;
+  if(!key||this.protected(e)||e.qualified13&&!q)continue;
   if(q?.policy?.season104){
    if(this.topSix(key)&&q.status==='pending'&&!q.policy.topSixEPT)q.policy=this.policy(e);
    continue;

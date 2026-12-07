@@ -3,8 +3,7 @@
 const Calendar105={
  qualifierLead:24,
  fixed(e){
-  return !!e?.baselineKey21&&Number.isInteger(e.plannedDay21)&&
-   !e.festivalInvitation&&!(isTI(e)&&S?.tiRecovery?.day===e.day&&['exact','restart'].includes(S.tiRecovery.mode));
+  return !!e?.baselineKey21&&Number.isInteger(e.plannedDay21);
  },
  parent(e){return Qualifiers.isRegional(e)?S.events.find(p=>p.id===e.qualifierFor):e;},
  manages(e){return this.fixed(this.parent(e));},

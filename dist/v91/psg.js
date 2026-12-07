@@ -15,7 +15,6 @@ const PSG91={
    const children=S.events.filter(c=>c.qualifierFor===e.id);if(children.some(c=>c.done||c.id===S.active?.event||c.background51||(c.regionalState?.schedule||[]).some(n=>n.score)))continue;
    const ids=new Set(children.map(c=>c.id));S.events=S.events.filter(c=>!ids.has(c.id));
    const policy=this.policy(e,Admissions5.policy(e));delete e.qualified13;delete e.qualification13;delete e.participationConfirmed5b;
-   if(e.festivalInvitation){e.psgFestivalInvitation91=e.festivalInvitation;delete e.festivalInvitation;}
    e.formatKey6=policy.format;e.qualification={qualVersion:1,majorVersion:5,status:'pending',mode:'psg-eu-v91',policy};
   }
  }

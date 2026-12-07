@@ -7,11 +7,7 @@ const Participation5B={
   if(e.regionalState){const a=e.regionalState;a.startDay13+=delta;for(const n of a.schedule){if(Number.isFinite(n.slot13))n.slot13+=delta;if(Number.isFinite(n.day13))n.day13+=delta;if(Number.isFinite(n.phaseFloor13))n.phaseFloor13+=delta;}e.schedule6=structuredClone(a.schedule);}
  },
  enforce(e){
-  if(!e||e.done||e.id===S.active?.event||restoringTICheckpoint)return;
-  // Boot restores historical TI checkpoints after migration; preserve their calendar first.
-  const checkpoint=ti2027();
-  if(S.tiRecovery?.request!==TI_REWIND&&checkpoint&&S.day>=checkpoint.day)return;
-  if(isTI(e)&&S.tiRecovery?.day===e.day&&['exact','restart'].includes(S.tiRecovery.mode))return;
+  if(!e||e.done||e.id===S.active?.event)return;
   if(Qualifiers.isRegional(e)){
    const p=S.events.find(p=>p.id===e.qualifierFor);if(p?.qualification?.majorVersion!==5)return;
    e.participationConfirmed5b??=p.qualification.snapshotDay??S.day;this.shift(e,e.participationConfirmed5b+PARTICIPATION_LEAD5B);return;

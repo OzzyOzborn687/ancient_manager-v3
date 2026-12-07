@@ -80,14 +80,17 @@ for(let n=4;n<=8;n++)FORMAT6['regional106n'+n]={n,size:n,kind:'rr',bo:3,regional
  label:n+' клубов · круговая группа BO3 → четыре лучших в плей-офф',note:'Полуфиналы BO3, финал BO5.'};
 const formatBeforeRegional106=formatKey6;
 formatKey6=function(e){return e?.regionalSeries106?e.formatKey6:formatBeforeRegional106(e);};
+function regionalPlayoffs106(a,ids){
+ const first=node6(a,'Полуфинал',[ids[0],ids[3]],3,{outPlace:3});
+ const second=node6(a,'Полуфинал',[ids[1],ids[2]],3,{outPlace:3});
+ node6(a,'Финал',[ref6(first),ref6(second)],5,{championship:true,outPlace:2});
+}
 const phaseBeforeRegional106=phaseNext6;
 phaseNext6=function(a){
  if(!FORMAT6[a.formatKey6]?.regional106||a.stage6!=='groups')return phaseBeforeRegional106(a);
  const ids=ranks6(a).map(row=>row.id);
  ids.slice(4).forEach((id,i)=>a.placements[id]=i+5);
- const first=node6(a,'Полуфинал',[ids[0],ids[3]],3,{outPlace:3});
- const second=node6(a,'Полуфинал',[ids[1],ids[2]],3,{outPlace:3});
- node6(a,'Финал',[ref6(first),ref6(second)],5,{championship:true,outPlace:2});
+ regionalPlayoffs106(a,ids);
  a.stage6='playoffs';assignDates13(a);return true;
 };
 const calendarBeforeRegional106=ensureTournamentCalendar;
