@@ -18,6 +18,7 @@ const TROPHIES4B={
  dream:{label:'DreamLeague',original:true,file:'assets/trophies/dreamleague-standard.webp'},
  fissureUniverse:{label:'FISSURE Universe',original:true,file:'assets/trophies/fissure-universe-rift.webp'},
  snowRuyi:{label:'Clavision Masters: Snow Ruyi',original:true,file:'assets/trophies/snow-ruyi-summit.webp'},
+ eliteTurn:{label:'Elite League',original:true,file:'assets/trophies/elite-league-turn.webp'},
  acl:{label:'Asian Champions League',original:true,file:'assets/trophies/acl-2027.webp'},
  pending:{label:'Изображение кубка уточняется',pending:true}
 };
@@ -29,6 +30,7 @@ const Trophy4B={
   const year=/\b20\d{2}\b/.exec(name)?.[0];
   return (isSnowRuyi.test(name)||isSnowRuyi.test(e?.sourceName21||''))&&(year?year==='2027':Number.isInteger(e?.day)&&Number(circuitYear(e.day))===2027);
  },
+ isEliteLeague(name){return /\bELITE\s+LEAGUE\b/i.test(name||'');},
  select(e){
   let series=circuitSeries(e).toUpperCase();const name=(e.name||'').toUpperCase(),venue=(e.venue||'').toUpperCase(),prototype=(e.sourceName21||'').toUpperCase();
   if(series==='ДРУГИЕ')series=['BETBOOM DACHA','RIYADH MASTERS','ESPORTS WORLD CUP','GAMES OF THE FUTURE','ELITE LEAGUE','1WIN SERIES','CLAVISION','ASIAN CHAMPIONS LEAGUE'].find(key=>name.includes(key))||series;
@@ -37,6 +39,7 @@ const Trophy4B={
   if(series==='DREAMLEAGUE'||/\bDREAMLEAGUE\b/.test(name))return {key:'dream',kind:'original'};
   if(this.isFissureUniverse(name)||this.isFissureUniverse(prototype)||this.isFissureUniverse(series))return {key:'fissureUniverse',kind:'original'};
   if(this.isSnowRuyi2027(e))return {key:'snowRuyi',kind:'original'};
+  if([series,name,prototype].some(label=>this.isEliteLeague(label)))return {key:'eliteTurn',kind:'original'};
   const online=(/ОНЛАЙН|ONLINE/.test(venue)&&!venue.includes('/'))||series==='1WIN SERIES'||(!venue&&series==='FISSURE'&&/UNIVERSE|SPECIAL/.test(name));
   if(online)return {key:series==='1WIN SERIES'?'onlineGreen':'online',kind:'online'};
   if(series==='THE INTERNATIONAL')return {key:'aegis',kind:'reference'};
@@ -51,7 +54,6 @@ const Trophy4B={
   if(series==='RIYADH MASTERS')return {key:'riyadh',kind:'reference'};
   if(series==='ESPORTS WORLD CUP')return {key:'ewc',kind:'reference'};
   if(series==='GAMES OF THE FUTURE')return {key:'future',kind:'reference'};
-  if(series==='ELITE LEAGUE')return {key:'elite',kind:'reference'};
   if(/ANCIENT/.test(series+' '+name))return {key:'onlineGreen',kind:'original'};
   return {key:'pending',kind:'pending'};
  },
@@ -67,6 +69,7 @@ const Trophy4B={
  },
  archiveArt(record){
   const e=S.events.find(e=>e.id===record.event),name=record.eventName||record.name||'';
+  if(record.trophy==='eliteTurn'||record.trophy==='elite'||[e?.series,e?.name,e?.sourceName21,name].some(label=>this.isEliteLeague(label)))return this.sprite('eliteTurn');
   if(record.trophy==='snowRuyi'||this.isSnowRuyi2027(e)||this.isSnowRuyi2027({name}))return this.sprite('snowRuyi');
   if(record.trophy==='fissureUniverse'||[e?.name,e?.sourceName21,e?.series,name].some(label=>this.isFissureUniverse(label)))return this.sprite('fissureUniverse');
   if(record.trophy==='dream'||/\bDREAMLEAGUE\b/i.test(e?.name||name))return this.sprite('dream',e||{name});
@@ -74,6 +77,7 @@ const Trophy4B={
  },
  sprite(key,e){
   const t=TROPHIES4B[key];if(t.pending)return '<span class="trophy-unverified4b">'+this.mark()+'<span>Изображение<br>уточняется</span></span>';
+  if(key==='eliteTurn')return '<img class="trophy-elite-turn4b" src="'+t.file+'" alt="'+esc(t.label)+' · Вираж">';
   if(key==='snowRuyi')return '<img class="trophy-snow-ruyi4b" src="'+t.file+'" alt="'+esc(t.label)+' · Перевал">';
   if(key==='fissureUniverse')return '<img class="trophy-fissure4b" src="'+t.file+'" alt="'+esc(t.label)+' · Разлом">';
   if(key==='dream'){

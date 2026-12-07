@@ -21,11 +21,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
     ['FISSURE','FISSURE Playground 1','Белград','fissure'],
     ['RIYADH MASTERS','Riyadh Masters 2026','Эр-Рияд','riyadh'],
     ['GAMES OF THE FUTURE','Games of the Future 2026','Казань','future'],
-    ['ELITE LEAGUE','Elite League Season 2','Лима','elite'],
+    ['ELITE LEAGUE','Elite League Season 2','Лима','eliteTurn'],
     ['PGL WALLACHIA','PGL Wallachia Season 1','Бухарест','wallachiaAxes'],
     ['1WIN SERIES','1win Series Fall 2026','Онлайн','onlineGreen'],
     ['FISSURE','FISSURE Universe: Episode 8','Онлайн','fissureUniverse'],
-    ['ELITE LEAGUE','Elite League Season 1','Онлайн','online'],
+    ['ELITE LEAGUE','Elite League Season 1','Онлайн','eliteTurn'],
     ['CLAVISION','Clavision Snow Ruyi 2026','Чжанцзякоу','pending'],
     ['ASIAN CHAMPIONS LEAGUE','Asian Champions League 2026','Шанхай','acl']
    ];
@@ -189,6 +189,36 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
    finishEvent6({event:id,entrants:[winner,other],placements:{[winner]:1,[other]:2},schedule:[{id:0,label:'Гранд-финал',pair:[winner,other],championship:true,score:'3:1',w:winner,l:other,bo:5}]});
   },snow);
   assert.equal(await page.locator('#tournamentResultsD .trophy-snow-ruyi4b').count(),1);
+  await page.evaluate(()=>TournamentResultsD.close());
+  const elite=await page.evaluate(()=>{
+   fresh();S.calendar21.installedDay=100000;
+   const events=S.events.filter(e=>Trophy4B.isEliteLeague(e.name));
+   if(!events.some(e=>e.venue==='Онлайн')||!events.some(e=>e.venue==='Лима'))throw Error('Missing LAN or online calendar entry');
+   if(events.some(e=>Trophy4B.select(e).key!=='eliteTurn'))throw Error('Missed Elite League edition');
+   const e=events.find(e=>e.venue==='Онлайн');
+   if(!Trophy4B.archiveArt({event:e.id,trophy:'online'}).includes('elite-league-turn.webp'))throw Error('Old online trophy missed');
+   if(!Trophy4B.archiveArt({trophy:'elite'}).includes('elite-league-turn.webp'))throw Error('Old LAN trophy missed');
+   if(Trophy4B.select({name:'1win Series Spring 2028',venue:'Онлайн'}).key!=='onlineGreen')throw Error('Touched 1win');
+   showBracket(e.id);return e.id;
+  });
+  const elitePreview=page.locator('.trophy-acl-preview4b button[data-trophy="eliteTurn"]');
+  assert.equal(await elitePreview.count(),1);
+  await elitePreview.click();
+  const eliteImg=page.locator('#modal img.trophy-elite-turn4b');
+  assert(await eliteImg.evaluate(async el=>{
+   await el.decode();
+   const c=document.createElement('canvas');c.width=c.height=el.naturalWidth;
+   const g=c.getContext('2d');g.drawImage(el,0,0);
+   return el.naturalWidth===768&&g.getImageData(0,0,1,1).data[3]===0;
+  }));
+  await page.screenshot({path:dir+'/elite-turn-mobile.png'});
+  await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+  await page.evaluate(id=>{
+   const e=S.events.find(e=>e.id===id),winner=S.club,other=S.teams.find(t=>t.id!==winner).id;
+   S.day=e.day+e.duration-1;
+   finishEvent6({event:id,entrants:[winner,other],placements:{[winner]:1,[other]:2},schedule:[{id:0,label:'Гранд-финал',pair:[winner,other],championship:true,score:'3:1',w:winner,l:other,bo:5}]});
+  },elite);
+  assert.equal(await page.locator('#tournamentResultsD .trophy-elite-turn4b').count(),1);
   await page.evaluate(()=>TournamentResultsD.close());
   // A normal calendar edition from the career, not just the mapping fixtures above.
   const real=await page.evaluate(()=>{
