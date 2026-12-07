@@ -27,7 +27,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
     ['FISSURE','FISSURE Universe: Episode 8','Онлайн','online'],
     ['ELITE LEAGUE','Elite League Season 1','Онлайн','online'],
     ['CLAVISION','Clavision Snow Ruyi 2026','Чжанцзякоу','pending'],
-    ['ASIAN CHAMPIONS LEAGUE','Asian Champions League 2026','Шанхай','pending']
+    ['ASIAN CHAMPIONS LEAGUE','Asian Champions League 2026','Шанхай','acl']
    ];
    for(const [series,name,venue,key] of fixtures){const e={id:80000+S.events.length,name,series,venue,day:0,duration:1,pool:1000000,done:true,champion:S.club};if(Trophy4B.select(e).key!==key)throw Error('Wrong trophy: '+name);S.events.push(e)}
    if(Trophy4B.select({name:'BetBoom Dacha Dubai 2026'}).key!=='dachaDubai')throw Error('Legacy title lookup');
@@ -40,7 +40,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
   assert.equal(await page.locator('.trophy-gallery4b>article').count(),18);
   assert((await page.locator('#app').innerText()).toLowerCase().includes('завоёванные инвайты · 1'));
   assert(!(await page.locator('#app').innerText()).includes('🏆'));
-  assert.equal(await page.locator('[data-trophy="pending"]').count(),2);
+  assert.equal(await page.locator('[data-trophy="pending"]').count(),1);
   const before=await page.evaluate(()=>JSON.stringify(S));await page.evaluate(()=>render());assert.equal(await page.evaluate(()=>JSON.stringify(S)),before,'visual rendering is read-only');
   for(const width of [320,390,768,1440]){
    await page.setViewportSize({width,height:1000});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width);
@@ -51,13 +51,62 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
    assert(await page.evaluate(()=>{const e=document.getElementById('modal');return e.getBoundingClientRect().width<=innerWidth&&e.scrollWidth<=e.clientWidth+2}),'modal fits '+width);
    await page.screenshot({path:dir+'/detail-'+width+'.png'});await page.getByRole('button',{name:'Закрыть',exact:true}).click();
   }
+  const acl=page.locator('button[data-trophy="acl"]');
+  assert.equal(await acl.locator('.trophy-acl-engraving4b span').textContent(),'2027');
+  assert.equal(await acl.locator('.trophy-acl-engraving4b strong').textContent(),await page.evaluate(()=>my().name));
+  await acl.click();
+  const engraved=page.locator('#modal .trophy-acl-engraving4b');
+  assert.equal(await engraved.locator('strong').textContent(),await page.evaluate(()=>my().name));
+  const image=page.locator('#modal .trophy-acl4b img');
+  assert(await image.evaluate(async el=>{await el.decode();const c=document.createElement('canvas');c.width=c.height=el.naturalWidth;const g=c.getContext('2d');g.drawImage(el,0,0);return el.naturalWidth>=500&&g.getImageData(c.width/2,c.height/2,1,1).data[3]===0;}));
+  await page.setViewportSize({width:390,height:900});
+  await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+  assert(await page.evaluate(()=>{
+   const e=S.events.find(e=>e.series==='ASIAN CHAMPIONS LEAGUE'),pending={...e,done:false};
+   return Trophy4B.select({name:e.name}).key==='acl'&&Trophy4B.champion(pending)===null&&
+    Trophy4B.champion({...e,place:2,champion:null})===null&&
+    Trophy4B.champion({...e,place:1,champion:null}).id===S.club&&Trophy4B.champion({...e,champion:1}).id===1;
+  }));
   await page.locator('[data-trophy="pending"]').first().click();assert((await page.locator('#modal').innerText()).includes('пока не найдено'));assert.equal(await page.locator('#modal a').count(),0);await page.getByRole('button',{name:'Закрыть',exact:true}).click();
   await page.locator('[data-trophy="onlineGreen"]').click();assert((await page.locator('#modal').innerText()).includes('Авторский игровой трофей'));await page.getByRole('button',{name:'Закрыть',exact:true}).click();
   await page.locator('select[aria-label="Команда"]').selectOption('1');assert.equal(await page.locator('.trophy-gallery4b>article').count(),1);
   await page.locator('select[aria-label="Команда"]').selectOption('0');await page.locator('select[aria-label="Год наград"]').selectOption('2027');assert.equal(await page.locator('.trophy-gallery4b>article').count(),1);
   await page.locator('select[aria-label="Год наград"]').selectOption('2026');await page.locator('[data-trophy="aegis"]').click();await page.getByRole('button',{name:'Открыть турнир',exact:true}).click();assert(await page.evaluate(()=>selectedBracket===80000));
   await page.evaluate(()=>{S.events=S.events.filter(e=>!Qualifiers.isRegional(e));save()});await page.evaluate(()=>saveQueue);await page.reload();await page.waitForFunction(()=>window.ancientStartup?.ready);await page.evaluate(()=>{awardYear20=2026;go('trophies')});assert.equal(await page.locator('.trophy-gallery4b>article').count(),18);assert(await page.evaluate(()=>validSave(S)));
+  assert.equal(await page.locator('button[data-trophy="acl"] .trophy-acl-engraving4b strong').textContent(),await page.evaluate(()=>my().name),'champion engraving survives reload');
   await page.evaluate(()=>{awardClub20=2;go('trophies')});assert((await page.locator('#app').innerText()).toLowerCase().includes('трофеи впереди'));assert.equal(await page.locator('.trophy-empty4b').count(),1);
-  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);console.log('PASS V4.0 B browser: 18 trophy mappings, transparent local assets, 320/390/768/1440, read-only render, zoom/source, honest pending/online labels, club/year filters, invites, bracket, save/reload and empty hall');
+  await page.evaluate(()=>{
+   fresh();S.calendar21.installedDay=100000;
+   const e=S.events.find(e=>e.series==='ASIAN CHAMPIONS LEAGUE');
+   if(!e)throw Error('Missing calendar event for ACL');
+   showBracket(e.id);
+  });
+  const preview=page.locator('.trophy-acl-preview4b');
+  assert.equal(await preview.locator('.trophy-acl-engraving4b span').textContent(),'2027');
+  assert.equal(await preview.locator('.trophy-acl-engraving4b strong').count(),0);
+  await preview.getByRole('button').click();
+  assert((await page.locator('#modal').innerText()).includes('Имя чемпиона появится после финала'));
+  await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+  await page.evaluate(()=>{
+   const e=S.events.find(e=>e.id===selectedBracket),winner=S.club,other=S.teams.find(t=>t.id!==winner).id;
+   S.day=e.day+(e.duration||1)-1;
+   const a={event:e.id,entrants:[winner,other],placements:{[winner]:1,[other]:2},schedule:[{id:0,label:'Гранд-финал',pair:[winner,other],championship:true,score:'3:1',w:winner,l:other,bo:5}]};
+   finishEvent6(a);
+  });
+  assert.equal(await preview.locator('.trophy-acl-engraving4b strong').textContent(),await page.evaluate(()=>my().name));
+  const result=page.locator('#tournamentResultsD .trophy-acl-engraving4b strong');
+  assert.equal(await result.textContent(),await page.evaluate(()=>my().name));
+  await page.evaluate(()=>TournamentResultsD.close());
+  await preview.getByRole('button').click();
+  await page.locator('#modal .trophy-acl4b img').evaluate(el=>el.decode());
+  await page.screenshot({path:dir+'/acl-champion-mobile.png'});
+  await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+  await page.evaluate(async()=>{save();await saveQueue});
+  const saved=await page.evaluate(()=>{const e=S.events.find(e=>e.id===selectedBracket);return {id:e.id,champion:e.champion,budget:S.budget,day:S.day}});
+  await page.reload();await page.waitForFunction(()=>window.ancientStartup?.ready);
+  await page.evaluate(id=>showBracket(id),saved.id);
+  assert.equal(await preview.locator('.trophy-acl-engraving4b strong').textContent(),await page.evaluate(()=>my().name));
+  assert(await page.evaluate(data=>validSave(S)&&S.budget===data.budget&&S.day===data.day&&S.events.find(e=>e.id===data.id).champion===data.champion,saved));
+  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);console.log('PASS V4.0 B browser: 18 trophy mappings, transparent local assets, 320/390/768/1440, read-only render, zoom/source, honest pending/online labels, club/year filters, invites, bracket, ACL preview/final/recap/engraving, save/reload and empty hall');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
