@@ -16,17 +16,20 @@ const TROPHIES4B={
  wallachiaAxes:{atlas:1,col:2,row:1,label:'PGL Wallachia · ранний кубок',reference:'PGL Wallachia Season 1 · скрещённые топоры',source:'https://escharts.com/pt/news/highest-earning-dota-2-esports-players'},
  onlineGreen:{atlas:1,col:3,row:1,label:'Онлайн-трофей',original:true},
  dream:{label:'DreamLeague',original:true,file:'assets/trophies/dreamleague-standard.webp'},
+ fissureUniverse:{label:'FISSURE Universe',original:true,file:'assets/trophies/fissure-universe-rift.webp'},
  acl:{label:'Asian Champions League',original:true,file:'assets/trophies/acl-2027.webp'},
  pending:{label:'Изображение кубка уточняется',pending:true}
 };
 const Trophy4B={
  atlases:[{file:'assets/trophies/championships.webp',cols:3,rows:2},{file:'assets/trophies/circuit.webp',cols:4,rows:2}],
+ isFissureUniverse(name){return /\bFISSURE\s+UNIVERSE\b/i.test(name||'');},
  select(e){
   let series=circuitSeries(e).toUpperCase();const name=(e.name||'').toUpperCase(),venue=(e.venue||'').toUpperCase(),prototype=(e.sourceName21||'').toUpperCase();
   if(series==='ДРУГИЕ')series=['BETBOOM DACHA','RIYADH MASTERS','ESPORTS WORLD CUP','GAMES OF THE FUTURE','ELITE LEAGUE','1WIN SERIES','CLAVISION','ASIAN CHAMPIONS LEAGUE'].find(key=>name.includes(key))||series;
   if(Qualifiers.isRegional(e))return {key:'pending',kind:'invite'};
   if(series==='ASIAN CHAMPIONS LEAGUE'||/ASIAN CHAMPIONS LEAGUE/.test(name))return {key:'acl',kind:'original'};
   if(series==='DREAMLEAGUE'||/\bDREAMLEAGUE\b/.test(name))return {key:'dream',kind:'original'};
+  if(this.isFissureUniverse(name)||this.isFissureUniverse(prototype)||this.isFissureUniverse(series))return {key:'fissureUniverse',kind:'original'};
   const online=(/ОНЛАЙН|ONLINE/.test(venue)&&!venue.includes('/'))||series==='1WIN SERIES'||(!venue&&series==='FISSURE'&&/UNIVERSE|SPECIAL/.test(name));
   if(online)return {key:series==='1WIN SERIES'?'onlineGreen':'online',kind:'online'};
   if(series==='THE INTERNATIONAL')return {key:'aegis',kind:'reference'};
@@ -57,11 +60,13 @@ const Trophy4B={
  },
  archiveArt(record){
   const e=S.events.find(e=>e.id===record.event),name=record.eventName||record.name||'';
+  if(record.trophy==='fissureUniverse'||[e?.name,e?.sourceName21,e?.series,name].some(label=>this.isFissureUniverse(label)))return this.sprite('fissureUniverse');
   if(record.trophy==='dream'||/\bDREAMLEAGUE\b/i.test(e?.name||name))return this.sprite('dream',e||{name});
   return this.sprite(record.trophy);
  },
  sprite(key,e){
   const t=TROPHIES4B[key];if(t.pending)return '<span class="trophy-unverified4b">'+this.mark()+'<span>Изображение<br>уточняется</span></span>';
+  if(key==='fissureUniverse')return '<img class="trophy-fissure4b" src="'+t.file+'" alt="'+esc(t.label)+' · Разлом">';
   if(key==='dream'){
    const season=this.dreamSeason(e);
    return '<span class="trophy-dream4b"><img src="'+t.file+'" alt="'+esc(t.label)+'"><span class="trophy-dream-engraving4b"><small>DREAMLEAGUE</small>'+(season?'<strong>SEASON '+season+'</strong>':'')+'</span></span>';

@@ -24,7 +24,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
     ['ELITE LEAGUE','Elite League Season 2','Лима','elite'],
     ['PGL WALLACHIA','PGL Wallachia Season 1','Бухарест','wallachiaAxes'],
     ['1WIN SERIES','1win Series Fall 2026','Онлайн','onlineGreen'],
-    ['FISSURE','FISSURE Universe: Episode 8','Онлайн','online'],
+    ['FISSURE','FISSURE Universe: Episode 8','Онлайн','fissureUniverse'],
     ['ELITE LEAGUE','Elite League Season 1','Онлайн','online'],
     ['CLAVISION','Clavision Snow Ruyi 2026','Чжанцзякоу','pending'],
     ['ASIAN CHAMPIONS LEAGUE','Asian Champions League 2026','Шанхай','acl']
@@ -51,6 +51,25 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
    assert(await page.evaluate(()=>{const e=document.getElementById('modal');return e.getBoundingClientRect().width<=innerWidth&&e.scrollWidth<=e.clientWidth+2}),'modal fits '+width);
    await page.screenshot({path:dir+'/detail-'+width+'.png'});await page.getByRole('button',{name:'Закрыть',exact:true}).click();
   }
+  assert(await page.evaluate(()=>{
+   const real=S.events.find(e=>Trophy4B.isFissureUniverse(e.name));
+   return Trophy4B.select({name:'Fissure   Universe: Episode 98',venue:'Online'}).key==='fissureUniverse'&&
+    Trophy4B.select({series:'FISSURE',name:'FISSURE Special',venue:'Онлайн'}).key==='online'&&
+    Trophy4B.archiveArt({event:real.id,trophy:'online'}).includes('fissure-universe-rift.webp')&&
+    Trophy4B.archiveArt({eventName:'FISSURE Universe: Episode 8',trophy:'online'}).includes('fissure-universe-rift.webp')&&
+    !Trophy4B.archiveArt({eventName:'FISSURE Playground',trophy:'fissure'}).includes('fissure-universe-rift.webp');
+  }));
+  await page.setViewportSize({width:390,height:900});
+  await page.locator('button[data-trophy="fissureUniverse"]').click();
+  assert((await page.locator('#modal').innerText()).includes('Чемпион: '));
+  assert(await page.locator('#modal img.trophy-fissure4b').evaluate(async el=>{
+   await el.decode();
+   const c=document.createElement('canvas');c.width=c.height=el.naturalWidth;
+   const g=c.getContext('2d');g.drawImage(el,0,0);
+   return el.naturalWidth===768&&g.getImageData(0,0,1,1).data[3]===0;
+  }));
+  await page.screenshot({path:dir+'/fissure-universe-mobile.png'});
+  await page.getByRole('button',{name:'Закрыть',exact:true}).click();
   const acl=page.locator('button[data-trophy="acl"]');
   assert.equal(await acl.locator('.trophy-acl-engraving4b span').textContent(),'2027');
   assert.equal(await acl.locator('.trophy-acl-engraving4b strong').textContent(),await page.evaluate(()=>my().name));
@@ -128,6 +147,20 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),assert=req
   await page.evaluate(id=>showBracket(id),saved.id);
   assert.equal(await preview.locator('.trophy-acl-engraving4b strong').textContent(),await page.evaluate(()=>my().name));
   assert(await page.evaluate(data=>validSave(S)&&S.budget===data.budget&&S.day===data.day&&S.events.find(e=>e.id===data.id).champion===data.champion,saved));
+  const fissure=await page.evaluate(()=>{
+   fresh();S.calendar21.installedDay=100000;
+   const e=S.events.find(e=>Trophy4B.isFissureUniverse(e.name));
+   if(!e)throw Error('Missing calendar event for FISSURE Universe');
+   showBracket(e.id);return e.id;
+  });
+  assert.equal(await page.locator('.trophy-acl-preview4b button[data-trophy="fissureUniverse"]').count(),1);
+  await page.evaluate(id=>{
+   const e=S.events.find(e=>e.id===id),winner=S.club,other=S.teams.find(t=>t.id!==winner).id;
+   S.day=e.day+(e.duration||1)-1;
+   finishEvent6({event:id,entrants:[winner,other],placements:{[winner]:1,[other]:2},schedule:[{id:0,label:'Гранд-финал',pair:[winner,other],championship:true,score:'3:1',w:winner,l:other,bo:5}]});
+  },fissure);
+  assert.equal(await page.locator('#tournamentResultsD .trophy-fissure4b').count(),1);
+  await page.evaluate(()=>TournamentResultsD.close());
   // A normal calendar edition from the career, not just the mapping fixtures above.
   const real=await page.evaluate(()=>{
    fresh();S.calendar21.installedDay=100000;
