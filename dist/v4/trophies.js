@@ -18,6 +18,7 @@ const TROPHIES4B={
  dream:{label:'DreamLeague',original:true,file:'assets/trophies/dreamleague-standard.webp'},
  fissureUniverse:{label:'FISSURE Universe',original:true,file:'assets/trophies/fissure-universe-rift.webp'},
  snowRuyi:{label:'Clavision Masters: Snow Ruyi',original:true,file:'assets/trophies/snow-ruyi-summit.webp'},
+ springTurn:{label:'1win Series Spring 2028',original:true,file:'assets/trophies/1win-spring-turn.webp'},
  acl:{label:'Asian Champions League',original:true,file:'assets/trophies/acl-2027.webp'},
  pending:{label:'Изображение кубка уточняется',pending:true}
 };
@@ -29,6 +30,13 @@ const Trophy4B={
   const year=/\b20\d{2}\b/.exec(name)?.[0];
   return (isSnowRuyi.test(name)||isSnowRuyi.test(e?.sourceName21||''))&&(year?year==='2027':Number.isInteger(e?.day)&&Number(circuitYear(e.day))===2027);
  },
+ isSpringTurn2028(e){
+  const name=e?.name||'',isSpring=/\b1WIN\s+SERIES\s+SPRING\b/i;
+  const year=/\b20\d{2}\b/.exec(name)?.[0];
+  const edition=/\b1WIN\s+SERIES\s+(?:SPRING|SUMMER|FALL|AUTUMN|WINTER)\b/i;
+  const spring=isSpring.test(edition.test(name)?name:e?.sourceName21||'');
+  return spring&&(year?year==='2028':Number.isInteger(e?.day)&&Number(circuitYear(e.day))===2028);
+ },
  select(e){
   let series=circuitSeries(e).toUpperCase();const name=(e.name||'').toUpperCase(),venue=(e.venue||'').toUpperCase(),prototype=(e.sourceName21||'').toUpperCase();
   if(series==='ДРУГИЕ')series=['BETBOOM DACHA','RIYADH MASTERS','ESPORTS WORLD CUP','GAMES OF THE FUTURE','ELITE LEAGUE','1WIN SERIES','CLAVISION','ASIAN CHAMPIONS LEAGUE'].find(key=>name.includes(key))||series;
@@ -37,6 +45,7 @@ const Trophy4B={
   if(series==='DREAMLEAGUE'||/\bDREAMLEAGUE\b/.test(name))return {key:'dream',kind:'original'};
   if(this.isFissureUniverse(name)||this.isFissureUniverse(prototype)||this.isFissureUniverse(series))return {key:'fissureUniverse',kind:'original'};
   if(this.isSnowRuyi2027(e))return {key:'snowRuyi',kind:'original'};
+  if(this.isSpringTurn2028(e))return {key:'springTurn',kind:'original'};
   const online=(/ОНЛАЙН|ONLINE/.test(venue)&&!venue.includes('/'))||series==='1WIN SERIES'||(!venue&&series==='FISSURE'&&/UNIVERSE|SPECIAL/.test(name));
   if(online)return {key:series==='1WIN SERIES'?'onlineGreen':'online',kind:'online'};
   if(series==='THE INTERNATIONAL')return {key:'aegis',kind:'reference'};
@@ -67,6 +76,7 @@ const Trophy4B={
  },
  archiveArt(record){
   const e=S.events.find(e=>e.id===record.event),name=record.eventName||record.name||'';
+  if(record.trophy==='springTurn'||this.isSpringTurn2028(e)||this.isSpringTurn2028({name}))return this.sprite('springTurn');
   if(record.trophy==='snowRuyi'||this.isSnowRuyi2027(e)||this.isSnowRuyi2027({name}))return this.sprite('snowRuyi');
   if(record.trophy==='fissureUniverse'||[e?.name,e?.sourceName21,e?.series,name].some(label=>this.isFissureUniverse(label)))return this.sprite('fissureUniverse');
   if(record.trophy==='dream'||/\bDREAMLEAGUE\b/i.test(e?.name||name))return this.sprite('dream',e||{name});
@@ -74,6 +84,7 @@ const Trophy4B={
  },
  sprite(key,e){
   const t=TROPHIES4B[key];if(t.pending)return '<span class="trophy-unverified4b">'+this.mark()+'<span>Изображение<br>уточняется</span></span>';
+  if(key==='springTurn')return '<img class="trophy-spring-turn4b" src="'+t.file+'" alt="'+esc(t.label)+' · Вираж">';
   if(key==='snowRuyi')return '<img class="trophy-snow-ruyi4b" src="'+t.file+'" alt="'+esc(t.label)+' · Перевал">';
   if(key==='fissureUniverse')return '<img class="trophy-fissure4b" src="'+t.file+'" alt="'+esc(t.label)+' · Разлом">';
   if(key==='dream'){
