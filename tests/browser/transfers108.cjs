@@ -19,6 +19,15 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.match(await page.title(),/Ancient Manager.*V10\.8 Beta/);
     await page.evaluate(() => {
       fresh();
+      document.querySelectorAll('.w6-intro').forEach(el => el.remove());
+      go('market');
+    });
+    assert.match(await page.locator('.transfer-window').innerText(),/Стартовое трансферное окно после TI/i);
+    assert.match(await page.locator('.transfer-window').innerText(),/осталось 14 дн\./);
+    await page.locator('.v9-day').click();
+    assert.match(await page.locator('.transfer-window').innerText(),/осталось 13 дн\./);
+    await page.evaluate(() => {
+      fresh();
       const w = S.transferBeta.windows['2027:winter'];
       S.day = w.start;
       TransferBeta.open(w);
