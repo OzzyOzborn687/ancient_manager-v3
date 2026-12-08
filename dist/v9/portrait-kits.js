@@ -20,14 +20,14 @@ const PortraitKits={
   const raw=nameKey4(p.name),key=['paparazzi','eurus'].includes(raw)?'paparazi':raw;
   const kit=psg?'psg':club&&!club.fiction?this.clubs.get(nameKey4(club.name))||'neutral':'neutral';
   const extra=p.fiction?-1:this.remastered.indexOf(key);
-  if(extra>=0)return {kit,row:7,col:extra,remastered:true};
   const row=p.fiction?-1:this.rows.findIndex(c=>c.includes(key));
+  if(kit==='pari')return this.parivision(p,key,row,extra);
+  if(extra>=0)return {kit,row:7,col:extra,remastered:true};
   if(row<0){
    if(kit==='neutral')return null;
    const src=photo20(p);
    if(!src&&psg)return {kit,row:6,col:0,template:true};
-   const stem=src?.match(/^assets\/players\/([a-z0-9-]+)\.webp$/)?.[1];
-   const slot=ClubKitFallbacks.names.indexOf(stem);
+   const slot=this.photoSlot(src);
    // Never replace a known photo with a silhouette if its head cutout is absent.
    if(src&&slot<0)return null;
    if(psg&&slot>=0)return {kit,slot,psgPhoto:true};
@@ -35,10 +35,29 @@ const PortraitKits={
   }
   return {kit,row,col:this.rows[row].indexOf(key)};
  },
+ photoSlot(src){
+  const stem=src?.match(/^assets\/players\/([a-z0-9-]+)\.webp$/)?.[1];
+  return ClubKitFallbacks.names.indexOf(stem);
+ },
+ parivision(p,key,row,extra){
+  const silhouette=ClubKitFallbacks.names.length;
+  const firstBespoke=silhouette+1;
+  if(row>=0)return {kit:'pari',pariSlot:firstBespoke+row*this.dimensions.cols+this.rows[row].indexOf(key),template:key==='asao'};
+  if(extra>=0)return {kit:'pari',pariSlot:firstBespoke+this.rows.length*this.dimensions.cols+extra};
+  const src=photo20(p),slot=this.photoSlot(src);
+  if(src&&slot<0)return null;
+  return {kit:'pari',pariSlot:src?slot:silhouette,template:!src};
+ },
  dimensions:Object.freeze({width:240,cropHeight:262,wideHeight:326,rows:5,cols:5}),
  atlas(kit){return 'assets/portrait-kits/v2/'+kit+'.webp';},
  sprite(pick,reveal=false){
   const d=this.dimensions;
+  if(Number.isInteger(pick.pariSlot)){
+   const {cols,names}=ClubKitFallbacks;
+   const count=names.length+1+this.rows.length*d.cols+this.remastered.length;
+   return {url:this.atlas('pari-portraits'),row:Math.floor(pick.pariSlot/cols),col:pick.pariSlot%cols,
+    w:d.width,h:d.cropHeight,cols,scale:Math.ceil(count/cols)};
+  }
   if(pick.psgPhoto){
    const {cols,rows}=ClubKitFallbacks;
    return {url:this.atlas('psg-photo-portraits'),row:Math.floor(pick.slot/cols),col:pick.slot%cols,
@@ -97,7 +116,17 @@ const PortraitKits={
   const pick=this.lookup(p);
   if(!pick)return '';
   const sprite=this.sprite(pick);
+  const source=pick.kit==='pari'?photo20(p):null;
+  const fallback=source?'<img class="portrait-kit-fallback" hidden data-src="'+esc(source)+'" alt="'+esc(p.name)+'" onerror="this.hidden=true">':'';
   const shirt=sprite.shirt?'<img class="kit-shirt" style="--kit-col:0;--kit-cols:1;--kit-row:'+sprite.shirt.row+';--kit-scale:'+sprite.shirt.scale+'" src="'+sprite.shirt.url+'" alt="" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="this.hidden=true">':'';
-  return '<span class="portrait-kit" data-kit="'+pick.kit+'" style="--kit-col:'+sprite.col+';--kit-cols:'+(sprite.cols||this.dimensions.cols)+';--kit-row:'+sprite.row+';--kit-scale:'+sprite.scale+'"><img src="'+sprite.url+'" alt="'+esc(pick.template||nameKey4(p.name)==='asao'?'Силуэт '+p.name:p.name)+'" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="this.hidden=true;this.parentElement.hidden=true;this.parentElement.nextElementSibling?.removeAttribute(&quot;hidden&quot;)">'+shirt+'</span>';
+  return '<span class="portrait-kit" data-kit="'+pick.kit+'" style="--kit-col:'+sprite.col+';--kit-cols:'+(sprite.cols||this.dimensions.cols)+';--kit-row:'+sprite.row+';--kit-scale:'+sprite.scale+'"><img src="'+sprite.url+'" alt="'+esc(pick.template||nameKey4(p.name)==='asao'?'Силуэт '+p.name:p.name)+'" '+(large?'':'loading="lazy" ')+'decoding="async" draggable="false" onerror="PortraitKits.imageFailed(this)">'+shirt+'</span>'+fallback;
+ },
+ imageFailed(img){
+  img.hidden=true;
+  img.parentElement.hidden=true;
+  const fallback=img.parentElement.nextElementSibling;
+  if(!fallback)return;
+  if(fallback.dataset.src)fallback.src=fallback.dataset.src;
+  fallback.hidden=false;
  }
 };

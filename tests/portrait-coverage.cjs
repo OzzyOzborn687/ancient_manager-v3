@@ -61,6 +61,21 @@ const fallbackAudit=run(`(() => {
 })()`);
 assert.equal(fallbackAudit.clubs,7);
 assert.deepEqual([...fallbackAudit.missing],[]);
+const pari = run(`(() => {
+ const team=S.teams.find(t=>t.name==='PARIVISION').id;
+ return S.players.map(p=>{
+  const pick=PortraitKits.lookup({...p,team});
+  return {name:p.name,kit:pick?.kit,sprite:pick&&PortraitKits.sprite(pick)};
+ });
+})()`);
+for(const {name,kit,sprite} of pari){
+ assert.equal(kit,'pari',name);
+ assert(sprite.url.endsWith('/pari-portraits.webp'),name);
+ const [w,h]=localWebp(sprite.url);
+ assert.equal(sprite.w*sprite.cols,w,name);
+ assert.equal(sprite.h*sprite.scale,h,name);
+ assert((sprite.col+1)*sprite.w<=w&&(sprite.row+1)*sprite.h<=h,name);
+}
 const report={sprite:[],local:[],remote:[],silhouette:[],missing:[],fictional:[],syntheticRegional:[]};
 for(const p of players){
  if(p.photo&&!/^https:\/\//.test(p.photo))localWebp(p.photo);

@@ -19,6 +19,7 @@
  transform:none;
 }
 .portrait20 .portrait-kit img[hidden],.m7-portrait .portrait-kit img[hidden]{display:none}
+.portrait20 .portrait-kit-fallback[hidden],.m7-portrait .portrait-kit-fallback[hidden]{display:none}
 .v9-player .portrait20 .portrait-kit {
  transform-origin:center bottom;
  transition:transform .22s;
