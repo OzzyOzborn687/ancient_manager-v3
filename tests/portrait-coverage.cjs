@@ -70,7 +70,7 @@ const pari = run(`(() => {
 })()`);
 for(const {name,kit,sprite} of pari){
  assert.equal(kit,'pari',name);
- assert.match(sprite.url,/\/pari-live\/[0-9]+\.webp$/,name);
+ assert.match(sprite.url,/\/(?:pari-live\/|match-pari-)[0-9]+\.webp(?:\?v=matchday1)?$/,name);
  const [w,h]=localWebp(sprite.url);
  assert.equal(sprite.w*sprite.cols,w,name);
  assert.equal(sprite.h*sprite.scale,h,name);

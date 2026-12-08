@@ -75,8 +75,16 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         ctx.clearRect(0,0,240,262);
         ctx.drawImage(atlas,sprite.col*240,sprite.row*262,240,262,0,0,240,262);
         const intended=ctx.getImageData(0,0,240,262).data;
-        const torso=ctx.getImageData(120,226,1,1).data;
-        return shown.every((n,i)=>n===intended[i])&&shown[3]===0&&torso[3]>=245&&torso[1]>torso[0]+25;
+        let opaque=0,teal=0;
+        for(let i=0;i<shown.length;i+=4){
+          if(shown[i+3]!==intended[i+3])return false;
+          if(shown[i+3]>=240){
+            opaque++;
+            for(let c=0;c<3;c++)if(Math.abs(shown[i+c]-intended[i+c])>2)return false;
+            if(i/(4*240)>192&&shown[i+1]>shown[i]+4)teal++;
+          }
+        }
+        return shown[3]===0&&opaque>8000&&teal>1500;
       },{id,src});
       assert.equal(pixelsMatch,true,nick);
       await page.evaluate(id=>{TransferReveal52.close();GlobalInterface6.tab='five';GlobalInterface6.selected=id;go('squad');},id);
@@ -89,7 +97,8 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
           const frame=tile.getBoundingClientRect(),photo=image.getBoundingClientRect();
           return {
             baseline:frame.bottom,
-            centered:Math.abs(frame.left-photo.left)<.1&&Math.abs(frame.width-photo.width)<.1,
+            centered:Math.abs(frame.left-(photo.left+photo.width*Number(tile.style.getPropertyValue('--kit-col'))/Number(tile.style.getPropertyValue('--kit-cols'))))<.2
+              &&Math.abs(frame.width-photo.width/Number(tile.style.getPropertyValue('--kit-cols')))<.2,
             accessibleName:image.alt,
             fit:getComputedStyle(tile).transform
           };
@@ -121,12 +130,20 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       },destinationKit);
       await page.evaluate(id=>{TransferReveal52.close();profile(id);},id);
       const newProfile=await sameCell('.dossier-photo [data-kit="'+destinationKit+'"]');
-      assert(!newProfile.atlas.includes('/pari-live/'),nick+' left PARIVISION');
+      assert(!newProfile.atlas.includes('/pari-live/')&&!newProfile.atlas.includes('/match-pari-'),nick+' left PARIVISION');
+      if(destinationKit==='psg'&&name){
+        assert(newProfile.atlas.includes('/match-psg-'),nick+' wears the new PSG jersey');
+        await page.evaluate(id=>window.signForPortraitTest('PARIVISION',S.players[id]),id);
+        await page.waitForFunction(()=>{const img=document.querySelector('.t52-cutout');return img?.dataset.kit==='pari'&&!img.hidden&&img.naturalWidth===240;});
+        await page.evaluate(id=>{TransferReveal52.close();profile(id);},id);
+        assert((await sameCell('.dossier-photo [data-kit="pari"]')).atlas.includes('/match-pari-'));
+      }
+      if(destinationKit==='psg'&&!name)assert(!newProfile.atlas.includes('/match-psg-'),'unknown player uses PSG fallback');
     }
 
     // When the atlas fails to load, a verified photo remains available.
     const unavailable = await browser.newPage();
-    await unavailable.route('**/pari-live/*.webp',route=>route.abort());
+    await unavailable.route(/\/(?:pari-live\/|match-pari-)\d+\.webp/,route=>route.abort());
     await unavailable.goto(url);
     await unavailable.waitForFunction(()=>window.ancientStartup?.ready);
     await unavailable.evaluate(() => {

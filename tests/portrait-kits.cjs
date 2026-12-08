@@ -17,15 +17,14 @@ assert(run("PortraitKits.lookup({...roster()[0],team:3}).kit==='yandex'"));
 assert(run("PortraitKits.lookup({...roster()[0],team:8}).kit==='pari'"));
 assert(run("PortraitKits.lookup({...roster()[0],team:2}).kit==='neutral'&&PortraitKits.lookup({...roster()[0],team:null}).kit==='neutral'"));
 assert(run(`var legacyCareerK=JSON.stringify(S);var pK=roster()[0],origK=PortraitKits.lookup(pK),buyerK=S.teams.find(x=>x.name==='Team Liquid').id;
-S.club=buyerK;S.budget=10000000;Manager103.start();Manager103.current().wageCap=1000000;pK.active=false;S.players.forEach(q=>{if(q.team===buyerK)q.active=true});
-var mK=Market7.ensure(),idK=++mK.serial;
-mK.deals.push({id:idK,player:pK.id,buyer:buyerK,source:pK.team,stage:'agreed',expires:S.day+10,fee:10000,salary:100000,days:365,role:'rotation',history:[]});
-var statusK=Market7.status,wantsK=Market7.wants,revealK='';
-Market7.status=()=>({key:'listed'});Market7.wants=()=>false;
+S.club=buyerK;S.budget=10000000;Manager103.start();
+Manager103.current().transferCap=10000000;Manager103.current().wageCap=1000000;
+var thresholdK=TransferBeta.threshold,revealK='';
+TransferBeta.threshold=()=>0;
 TransferReveal52.show=t=>{revealK=TransferReveal52.portrait(t.player);};
-var signedK=Market7.sign(idK);
-Market7.status=statusK;Market7.wants=wantsK;
-signedK&&pK.team===buyerK&&mK.deals[0].stage==='signed'&&revealK.includes('data-kit="liquid"')
+var dealK=TransferBeta.submit(pK.id,Math.max(1000,Math.ceil(pK.salary*1.25)),365,'starter');
+TransferBeta.threshold=thresholdK;
+pK.team===buyerK&&dealK?.stage==='signed'&&revealK.includes('data-kit="liquid"')
 `),'the actual signature changes the reveal jersey');
 assert(run("var afterK=PortraitKits.lookup(pK);origK.row===afterK.row&&origK.col===afterK.col&&afterK.kit==='liquid'"));
 assert(run("portrait20(pK).includes('assets/portrait-kits/v2/liquid.webp')&&MarketUI7.photo(pK,true).includes('assets/portrait-kits/v2/liquid.webp')"));
@@ -38,14 +37,24 @@ assert(run("var skyParker=roster(cSky).find(p=>p.name==='Parker');var departure=
 assert(run("portrait20(roster(cSky).find(p=>p.name==='Asao')).includes('Силуэт Asao')"));
 for(const asset of ['skyreavers','sky-players'])assert(fs.statSync('dist/assets/portrait-kits/v2/'+asset+'.webp').size<350000);
 for (const [name,key,index] of [['Paparazi','paparazi',0],['xNova','xnova',1],['Xxs','xxs',2]]){
- assert(run("(()=>{const p=S.players.find(p=>p.name==="+JSON.stringify(name)+"),id=S.teams.find(t=>t.psg91).id;const from=PortraitKits.lookup(p),to=PortraitKits.lookup({...p,team:id});return from.remastered&&to.remastered&&from.col===to.col&&from.col==="+index+"&&to.kit==='psg'&&photo20(p).endsWith('/remastered/"+key+".webp')})()"));
+ assert(run("(()=>{const p=S.players.find(p=>p.name==="+JSON.stringify(name)+"),id=S.teams.find(t=>t.psg91).id;const from=PortraitKits.lookup(p),to=PortraitKits.lookup({...p,team:id});return from.remastered&&Number.isInteger(to.matchSlot)&&from.col==="+index+"&&to.kit==='psg'&&photo20(p).endsWith('/remastered/"+key+".webp')})()"));
 }
 assert(run("photo20({name:'Paparazzi'})===photo20({name:'Paparazi'})&&photo20({name:'Eurus'})===photo20({name:'Paparazi'})"));
-assert(run("(()=>{const p=S.players.find(p=>p.name==='Abed'),id=S.teams.find(t=>t.psg91).id;return PortraitKits.lookup({...p,team:id}).psgPhoto&&portrait20({...p,team:id}).includes('psg-photo-portraits.webp')})()"));
+assert(run("(()=>{const p=S.players.find(p=>p.name==='Abed'),id=S.teams.find(t=>t.psg91).id;return Number.isInteger(PortraitKits.lookup({...p,team:id}).matchSlot)&&portrait20({...p,team:id}).includes('match-psg-')})()"));
 assert(run(`(()=>{
  const p=S.players.find(p=>p.name==='fy'),psg=S.teams.find(t=>t.psg91).id,liquid=S.teams.find(t=>t.name==='Team Liquid').id;
- return PortraitKits.lookup({...p,team:psg}).psgPhoto&&
+ return Number.isInteger(PortraitKits.lookup({...p,team:psg}).matchSlot)&&
   PortraitKits.lookup({...p,team:liquid}).layered&&
   PortraitKits.lookup({...p,team:null})===null;
 })()`),'FY only uses the PSG-specific portrait at PSG');
-console.log('PASS: 30 slots, kit assets, unchanged face slot, executed Market7.sign, reveal/portrait/market, neutral and original fallback, read-only render.');
+assert(run(`(()=>{
+ const psg=S.teams.find(t=>t.psg91).id,pari=S.teams.find(t=>t.name==='PARIVISION').id;
+ const backed=S.players.filter(p=>!p.fiction&&Object.hasOwn(PortraitKits.matchSlots,nameKey4(p.name)));
+ return backed.length===91&&backed.every(p=>{
+   const a=PortraitKits.lookup({...p,team:psg}),b=PortraitKits.lookup({...p,team:pari});
+   return Number.isInteger(a.matchSlot)&&a.matchSlot===b.matchSlot&&
+    PortraitKits.sprite(a).url.includes('/match-psg-')&&PortraitKits.sprite(b).url.includes('/match-pari-')&&
+    !Number.isInteger(PortraitKits.lookup({...p,team:buyerK})?.matchSlot);
+ });
+})()`),'all 91 faces are matched on both clubs only');
+console.log('PASS: 30 slots, kit assets, unchanged face slot, executed TransferBeta.submit, reveal/portrait/market, neutral and original fallback, read-only render.');
