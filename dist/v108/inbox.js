@@ -44,7 +44,7 @@ const TransferInbox = {
     return '<article class="transfer-card transfer-'+item.kind+'"><div class="transfer-card-copy"><small><i aria-hidden="true"></i>'+esc(item.label)+'</small>'+
       '<h3>'+esc(item.title)+'</h3><p>'+esc(item.description)+'</p>'+
       (item.players.length > 1 ? '<p class="transfer-names">'+esc(names)+'</p>' : '')+
-      btn(item.button,item.action)+'</div><div class="transfer-art" aria-hidden="true">'+
+      btn(item.button,item.action)+'</div><div class="transfer-art'+(item.players.length > 1 ? ' transfer-art-group' : '')+'" aria-hidden="true">'+
       item.players.slice(0,3).map(p => MarketUI7.photo(p,true)).join('')+
       (item.buyer ? '<span class="transfer-club">'+clubAvatar12(item.buyer)+'</span>' : '')+'</div></article>';
   },

@@ -1,0 +1,67 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+
+(async () => {
+  const browser = await chromium.launch({
+    ...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {}), args:['--no-sandbox']
+  });
+  try {
+    const url = process.env.GAME_URL || 'http://127.0.0.1:4173';
+    const page = await browser.newPage({viewport:{width:1440,height:1000}, reducedMotion:'reduce'});
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*',route => route.request().url().startsWith(url) ||
+      !/^https?:/.test(route.request().url()) ? route.continue() : route.abort());
+    await page.goto(url);
+    await page.waitForFunction(() => window.ancientStartup?.ready);
+    await page.evaluate(() => {
+      fresh();
+      const w = S.transferBeta.windows['2027:winter'];
+      S.day = w.start;
+      TransferBeta.open(w);
+      document.querySelectorAll('.w6-intro').forEach(el => el.remove());
+      const players = roster(), protectedPlayer = S.players[w.snapshot.protection[S.club][0]];
+      const ready = players.find(p => p !== protectedPlayer);
+      const concerned = players.filter(p => p !== ready);
+      ready.morale = 39;
+      for (const p of concerned) p.morale = 50;
+      concerned[0].moraleHistory104 = [{day:S.day,change:-5,reason:'Серия поражений'}];
+      TransferBeta.newOffer(protectedPlayer,1,1800000,20000,365,'starter','clubPending');
+      go('messenger103');
+    });
+    const cards = page.locator('.transfer-card');
+    const columns = () => page.locator('.transfer-card-grid')
+      .evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+    assert.equal(await cards.count(),4);
+    assert.equal(await columns(),2);
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.transfer-card .portrait-kit img')].some(img => img.naturalWidth > 0 && !img.hidden));
+    assert.equal(await page.locator('#advance').textContent(),'Следующий день');
+
+    await page.getByRole('button',{name:'Условия оффера',exact:true}).click();
+    await page.getByRole('button',{name:'Отклонить продажу'}).click();
+    assert.equal(await cards.count(),3);
+    await page.getByRole('button',{name:'Поговорить',exact:true}).click();
+    await page.getByRole('button',{name:'Поддержать игрока'}).click();
+    await page.getByRole('button',{name:'Открыть профиль'}).first().click();
+    assert.equal(await page.locator('.dossier-player').count(),1);
+    await page.evaluate(() => go('market'));
+    await page.getByRole('button',{name:'Зимняя защита',exact:true}).click();
+    assert.equal(await page.locator('.transfer-modal input:disabled').count(),5);
+    await page.getByRole('button',{name:'Готово'}).click();
+
+    await page.evaluate(() => go('messenger103'));
+    await page.setViewportSize({width:390,height:844});
+    assert.equal(await columns(),1);
+    assert.equal(await page.locator('.transfer-inbox').evaluate(el => el.scrollWidth > el.clientWidth),false);
+    assert.deepEqual(errors,[]);
+    console.log('PASS desktop and mobile inbox, photos, protected offer, morale action, profile and transfer market');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

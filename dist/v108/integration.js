@@ -150,3 +150,33 @@ MarketUI7.filters = function() {
     .replace('Клуб и игрок согласуют условия отдельно. Отклонённые заявки не списывают деньги.',
       'В зимнем окне защита требует согласия продавца. Прямой оффер решает игрок.');
 };
+const advanceBeforeTransferBeta = advance;
+advance = function(...args) {
+  if (!S.active && !S.practice13 && !busy13 && TransferBeta.current()) {
+    tick();render();
+    return;
+  }
+  return advanceBeforeTransferBeta(...args);
+};
+$('advance').onclick = advance;
+const labelBeforeTransferBeta = Interface9.label;
+Interface9.label = function(...args) {
+  if (!S.active && !S.practice13 && !busy13 && TransferBeta.current()) return 'Следующий день';
+  return labelBeforeTransferBeta.apply(this,args);
+};
+const startBeforeTransferBeta = startEvent;
+startEvent = function(...args) {
+  if (!S.active && TransferBeta.current()) {
+    toast('Трансферное окно открыто.');
+    return;
+  }
+  return startBeforeTransferBeta(...args);
+};
+const introBeforeTransferBeta = TournamentIntro52A.open;
+TournamentIntro52A.open = function(...args) {
+  if (!S.active && TransferBeta.current()) {
+    go('market');
+    return;
+  }
+  return introBeforeTransferBeta.apply(this,args);
+};

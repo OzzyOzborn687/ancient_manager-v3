@@ -46,9 +46,11 @@
 .transfer-card-copy .transfer-names { margin-top: .2rem; font-size: .76rem; }
 .transfer-card-copy button { margin-top: .9rem; min-height: 37px; border: 1px solid #625c59; border-radius: 6px; background: #373433; color: #fff; padding: 7px 12px; }
 .transfer-card-copy button:hover { border-color: var(--mail-accent); }
-.transfer-art { position: absolute; inset: 5px 0 0 42%; display: flex; justify-content: end; align-items: end; pointer-events: none; }
+.transfer-art { position: absolute; z-index: 0; inset: 5px 0 0 42%; display: flex; justify-content: end; align-items: end; pointer-events: none; }
 .transfer-art .m7-portrait.m7-large { width: min(100%, 210px); height: 100%; background: none; border: 0; border-radius: 0; }
-.transfer-art .m7-portrait.m7-large + .m7-portrait.m7-large { margin-left: -40%; }
+.transfer-art-group { left: 49%; }
+.transfer-art-group .m7-portrait.m7-large { width: 52%; height: 83%; }
+.transfer-art-group .m7-portrait.m7-large + .m7-portrait.m7-large { margin-left: -29%; }
 .transfer-art .m7-portrait.m7-large > img { object-fit: contain; object-position: center bottom; }
 .transfer-art .m7-portrait.m7-large > span:last-child { background: none; color: #abb9d8; opacity: .43; }
 .transfer-art .transfer-club { position: absolute; inset: auto 5% 11% auto; }
