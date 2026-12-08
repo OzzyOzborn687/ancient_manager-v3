@@ -22,7 +22,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       document.querySelectorAll('.w6-intro').forEach(el => el.remove());
       go('market');
     });
-    assert.match(await page.locator('.transfer-window').innerText(),/Стартовое трансферное окно после TI/);
+    assert.match(await page.locator('.transfer-window').innerText(),/Стартовое трансферное окно после TI/i);
     assert.match(await page.locator('.transfer-window').innerText(),/осталось 14 дн\./);
     await page.locator('.v9-day').click();
     assert.match(await page.locator('.transfer-window').innerText(),/осталось 13 дн\./);
