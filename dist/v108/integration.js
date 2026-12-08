@@ -180,3 +180,13 @@ TournamentIntro52A.open = function(...args) {
   }
   return introBeforeTransferBeta.apply(this,args);
 };
+const backgroundBeforeTransferBeta = Background51.update;
+Background51.update = function(...args) {
+  if (TransferCalendar.active()) return;
+  return backgroundBeforeTransferBeta.apply(this,args);
+};
+const regionalBeforeTransferBeta = Qualifiers.backgroundRegionals;
+Qualifiers.backgroundRegionals = function(...args) {
+  if (TransferCalendar.active()) return;
+  return regionalBeforeTransferBeta.apply(this,args);
+};

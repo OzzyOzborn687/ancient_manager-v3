@@ -16,6 +16,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       !/^https?:/.test(route.request().url()) ? route.continue() : route.abort());
     await page.goto(url);
     await page.waitForFunction(() => window.ancientStartup?.ready);
+    assert.match(await page.title(),/Ancient Manager.*V10\.8 Beta/);
     await page.evaluate(() => {
       fresh();
       const w = S.transferBeta.windows['2027:winter'];
