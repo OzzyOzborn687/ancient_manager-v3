@@ -14,12 +14,15 @@ const TransferCalendar = {
   unplayed(e) {
     return Calendar105.unplayed(e) && !S.parallelCalendar107?.parked[e.id];
   },
+  main(e) {
+    return !Qualifiers.isRegional(e) && !e.regionalSeries106;
+  },
   duration(e) {
     return e.duration || 10;
   },
   reservation(e) {
     if (!this.live(e) || Background51.admissionBlocked(e)) return [];
-    const main = {day:e.day, duration:this.duration(e), fixed:!this.unplayed(e)};
+    const main = {day:e.day, duration:this.duration(e), fixed:!this.unplayed(e) || this.main(e)};
     const q = e.qualification;
     if (!Calendar105.fixed(e) || q?.status !== 'pending' || !Object.keys(q.policy?.quotas || {}).length) return [main];
     return [main, {day:Math.max(0, e.day - Calendar105.qualifierLead), duration:8, fixed:false}];
@@ -43,7 +46,7 @@ const TransferCalendar = {
         // The debut career starts after that year's TI.
         first = 0;
       }
-      last = ti ? first+21 : this.date(year+1, 0, 1)-this.length;
+      last = ti ? Math.max(first+21,this.date(year+1,0,1)-this.length) : this.date(year+1,0,1)-this.length;
     }
     if (last < day) return null;
     first = Math.max(first, day);
@@ -55,7 +58,7 @@ const TransferCalendar = {
       const window = {id, year, kind, start};
       const collisions = reservations.filter(r => this.overlaps(r.day, r.duration, window));
       if (collisions.some(r => r.fixed)) continue;
-      const cost = collisions.length;
+      const cost = collisions.length + (kind === 'post' && year !== circuitYear(0) && start-first>21 ? 3 : 0);
       if (!choice || cost < choice.cost) choice = {window,cost};
       if (!cost) break;
     }
@@ -87,10 +90,10 @@ const TransferCalendar = {
     const windows = Object.values(S.transferBeta.windows).filter(w => w.start + this.length > S.day)
       .sort((a,b) => a.start-b.start);
     const events = S.events.filter(e => this.live(e) && this.unplayed(e) && !Background51.admissionBlocked(e));
-    const legacy = events.filter(e => !Calendar105.fixed(e) && !Qualifiers.isRegional(e));
+    const mainEvents = events.filter(e => this.main(e)).sort((a,b) => a.day-b.day || a.id-b.id);
     for (const window of windows.filter(w => !w.snapshot)) {
-      // Preserve start dates for imported events outside the current fixed calendar.
-      for (const e of legacy) {
+      // Preserve published dates for main events before reserving a transfer break.
+      for (const e of mainEvents) {
         if (this.overlaps(e.day,this.duration(e),window)) this.defer(window,e.day+this.duration(e));
       }
     }
