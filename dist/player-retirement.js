@@ -1,6 +1,6 @@
 'use strict';
 function canRetirePlayer(id){let p=S?.players[id];return !!p&&p.team===S.club&&!p.retired&&!locked();}
-function retirementCandidates(p){return S.players.filter(q=>!q.retired&&q.id!==p.id&&q.role===p.role&&((q.team===S.club&&!q.active)||(q.team===null&&!transferTerms13(q,'starter').reason&&transferTerms13(q,'starter').fee<=S.budget))).sort((a,b)=>Number(b.team===S.club)-Number(a.team===S.club)||b.skill-a.skill);}
+function retirementCandidates(p){return S.players.filter(q=>!q.retired&&q.id!==p.id&&q.role===p.role&&((q.team===S.club&&!q.active)||(q.team===null&&(typeof TransferBeta==='undefined'||!TransferBeta.moved(q))&&!transferTerms13(q,'starter').reason&&transferTerms13(q,'starter').fee<=S.budget))).sort((a,b)=>Number(b.team===S.club)-Number(a.team===S.club)||b.skill-a.skill);}
 function askRetirePlayer(id){
  if(!canRetirePlayer(id))return toast('Завершение карьеры доступно для своих игроков между турнирами и КВ.');
  let p=S.players[id],candidates=p.active?retirementCandidates(p):[];

@@ -25,9 +25,14 @@ const TransferBeta = {
     const ranks = Object.fromEntries(SceneTiers106.standings().map(row => [row.team.id,row.rank]));
     const results = this.performance(window.start);
     const players = S.players.filter(p => !p.retired);
-    const fees = Object.fromEntries(players.map(p => [p.id,Math.max(1000,value(p))]));
+    const customFees = {};
+    const fees = Object.fromEntries(players.map(p => {
+      const chosen = this.buyoutChoice(p,window);
+      if (chosen !== undefined) customFees[p.id] = chosen;
+      return [p.id,chosen ?? Math.max(1000,value(p))];
+    }));
     const salaries = Object.fromEntries(players.map(p => [p.id,p.salary > 0 ? p.salary : 1000]));
-    window.snapshot = {seed:S.seed>>>0, protection:window.kind === 'winter' ? protection : {}, ranks, results, fees, salaries};
+    window.snapshot = {seed:S.seed>>>0, protection:window.kind === 'winter' ? protection : {}, ranks, results, fees, salaries, customFees};
     const team = S.teams[S.club];
     log(this.windowName(window)+' · '+team.name+' · до '+date(window.start+13)+'.');
   },
@@ -42,9 +47,46 @@ const TransferBeta = {
   requested(p) {
     return !!p && this.store().requests[p.id]?.club === p.team;
   },
+  moved(p, window=TransferCalendar.active()) {
+    if (!p || !window) return false;
+    return (S.transfersV1 || []).some(t => t.player === p.id && t.type === 'sign' && t.to != null && t.from !== t.to &&
+      (t.window === window.id || t.day >= window.start && t.day < window.start+TransferCalendar.length)) ||
+      (S.transferBeta?.offers || []).some(d => d.window === window.id && d.player === p.id && d.stage === 'signed');
+  },
+  buyoutChoice(p,w) {
+    if (p.team === null || p.retired || p.contract <= 0) return undefined;
+    const choice = this.store().buyoutChoices?.[w.id]?.[p.id];
+    return choice?.club === p.team ? choice.fee : undefined;
+  },
+  setBuyouts(windowId,rows) {
+    const store = this.store(), w = Object.hasOwn(store.windows,windowId) ? store.windows[windowId] : null;
+    if (!w || w.snapshot || S.day >= w.start) return 'Выкуп уже зафиксирован. Выберите следующее окно.';
+    if (!Array.isArray(rows) || rows.some(row => !Array.isArray(row) || row.length !== 2))
+      return 'Не удалось сохранить выкуп.';
+    const owned = new Set(this.owned(S.club).map(p => p.id));
+    if (new Set(rows.map(([id]) => id)).size !== rows.length ||
+        rows.some(([id,fee]) => !owned.has(id) || fee !== null && (!Number.isSafeInteger(fee) || fee < 1 || fee > 1000000000)))
+      return 'Введите целую сумму от $1 до $1 млрд или оставьте поле пустым.';
+    const draft = {...store.buyoutChoices?.[w.id]};
+    for (const [id,fee] of rows) {
+      if (fee === null) {
+        if (draft[id]?.club === S.club) delete draft[id];
+      } else draft[id] = {club:S.club,fee};
+    }
+    const byWindow = store.buyoutChoices ??= {};
+    if (Object.keys(draft).length) byWindow[w.id] = draft;
+    else delete byWindow[w.id];
+    save();
+    return '';
+  },
+  askingFee(p,w=this.current()) {
+    const base = this.fee(p,w);
+    if (base === null || !this.protected(p,w) || Object.hasOwn(w?.snapshot?.customFees || {},p.id)) return base;
+    return Math.ceil(base*(p.active ? 1.35 : 1.12)/1000)*1000;
+  },
   fee(p, w=this.current()) {
     if (p.team === null) return 0;
-    return w?.snapshot.fees[p.id] ?? null;
+    return w?.snapshot?.fees[p.id] ?? null;
   },
   salaryBonus(before, after) {
     const value = after*100;
@@ -111,6 +153,7 @@ const TransferBeta = {
   reason(p, buyer, clubTerms=false) {
     if (!p || p.retired || p.team === buyer || !S.teams[buyer]) return 'Игрок недоступен.';
     if (!this.current()) return 'Сделки доступны в трансферное окно.';
+    if (this.moved(p)) return 'Игрок уже сменил клуб в этом окне.';
     if (this.fee(p) === null) return 'Цена для этого клуба появится в следующем окне.';
     if (Live102.busy(buyer) || Live102.busy(p.team) || buyer === S.club && busy13) return 'Дождитесь завершения текущей серии.';
     const deal = this.pair(p,buyer);
@@ -150,7 +193,7 @@ const TransferBeta = {
     if (!this.protected(p) || this.pair(p,buyer)?.permission) return false;
     if (!Number.isSafeInteger(fee) || fee < 1 || fee > Market7.available()) return Market7.fail('Проверьте сумму в пределах свободного бюджета.');
     const d = this.newOffer(p,buyer,fee,0,365,'starter','clubPending');
-    const ask = Math.ceil(this.fee(p)*(p.active ? 1.35 : 1.12)/1000)*1000;
+    const ask = this.askingFee(p);
     d.permission = fee >= ask;
     d.stage = d.permission ? 'clubAllowed' : 'clubRefused';
     save();render();
@@ -172,8 +215,10 @@ const TransferBeta = {
     return d;
   },
   resolve(d) {
-    const p = S.players[d.player];
-    const reason = p.team !== d.source ? 'Игрок уже сменил клуб.' :
+    const p = S.players[d.player], w = this.current();
+    if (p && w?.id === d.window && (!this.protected(p,w) || Object.hasOwn(w.snapshot.customFees || {},p.id))) d.fee = this.fee(p,w) ?? d.fee;
+    const reason = !w || w.id !== d.window || S.day > d.expires ? 'Предложение истекло.' :
+      p?.team !== d.source ? 'Игрок уже сменил клуб.' :
       this.reason(p,d.buyer) || this.financial(p,d.buyer,d.fee,d.salary,d.role);
     if (reason) {
       d.stage = 'expired';
@@ -185,10 +230,14 @@ const TransferBeta = {
       d.message = 'Игрок отклонил условия.';
       return false;
     }
-    this.sign(d,p);
-    return true;
+    return this.sign(d,p);
   },
   sign(d,p) {
+    if (!p || p.retired || p.team !== d.source || p.team === d.buyer || this.current()?.id !== d.window || this.moved(p)) {
+      d.stage = 'expired';
+      d.message = 'Игрок недоступен для этого перехода.';
+      return false;
+    }
     const from = p.team, buyer = d.buyer, wasActive = p.active;
     const incumbent = roster(S.teams[buyer]).find(q => q.role === p.role);
     const source = from === null ? null : structuredClone(S.teams[from]);
@@ -246,6 +295,7 @@ const TransferBeta = {
       closeModal();
       TransferReveal52.show({player:structuredClone(p),from:source,to:structuredClone(my()),fee:d.fee});
     }
+    return true;
   },
   pending(d) {
     return d.stage === 'direct' || d.stage === 'clubPending';
@@ -318,8 +368,7 @@ const TransferBeta = {
           !this.reason(p,team.id,true) && !this.pair(p,team.id,w))
         .map(p => {
           const protect = this.protected(p,w);
-          const base = this.fee(p,w);
-          const fee = protect ? Math.ceil(base*(p.active ? 1.35 : 1.12)/1000)*1000 : base;
+          const fee = this.askingFee(p,w);
           const salary = Live102.wageOffer(p,team.id);
           return {p,fee,salary,protect,score:Live102.benefit(p,team.id,fee,salary)};
         }).filter(c => c.score > 0 && !this.financial(c.p,team.id,c.fee,c.salary,'starter'))
@@ -342,9 +391,9 @@ const TransferBeta = {
     for (const d of store.offers) {
       if (!this.pending(d)) continue;
       const p = S.players[d.player];
-      if (d.window !== w?.id || p.team !== d.source || p.retired) {
+      if (d.window !== w?.id || !p || p.team !== d.source || p.retired || this.moved(p,w)) {
         d.stage = 'expired';
-        d.message = 'Предложение истекло.';
+        d.message = this.moved(p,w) ? 'Игрок уже сменил клуб в этом окне.' : 'Предложение истекло.';
       } else if (d.stage === 'clubPending' && !this.protected(p)) {
         d.stage = 'direct';
         d.fee = this.fee(p);
@@ -392,6 +441,10 @@ const TransferBeta = {
       club(+team) && Array.isArray(ids) && ids.length <= 3 && new Set(ids).size === ids.length && ids.every(player));
     if (!object(s) || s.version !== 1 || !day(s.next) || s.next < 1 ||
         !object(s.windows) || !object(s.choices) || !object(s.requests) || !object(s.talks) || !Array.isArray(s.offers)) return false;
+    const fixedFee = fee => day(fee) && fee >= 1 && fee <= 1000000000;
+    if (s.buyoutChoices !== undefined && (!object(s.buyoutChoices) ||
+        !Object.entries(s.buyoutChoices).every(([id,rows]) => Object.hasOwn(s.windows,id) && object(rows) &&
+          Object.entries(rows).every(([pid,r]) => player(+pid) && object(r) && club(r.club) && fixedFee(r.fee))))) return false;
     const windows = Object.entries(s.windows);
     if (!windows.every(([id,w]) => object(w) && id === w.id && id === w.year+':'+w.kind &&
         Number.isSafeInteger(w.year) && w.year >= 2026 && ['winter','post'].includes(w.kind) && day(w.start) &&
@@ -401,6 +454,8 @@ const TransferBeta = {
          Object.entries(w.snapshot.ranks).every(([id,n]) => club(+id) && day(n) && n > 0) &&
          object(w.snapshot.results) && Object.entries(w.snapshot.results).every(([id,n]) => club(+id) && [0,6,10,18,26].includes(n)) &&
          object(w.snapshot.fees) && Object.entries(w.snapshot.fees).every(([id,fee]) => player(+id) && day(fee)) && object(w.snapshot.salaries) &&
+         (w.snapshot.customFees === undefined || object(w.snapshot.customFees) && Object.entries(w.snapshot.customFees).every(([id,fee]) =>
+           player(+id) && fixedFee(fee) && fee === w.snapshot.fees[id])) &&
          Object.entries(w.snapshot.fees).every(([id]) => Number.isFinite(w.snapshot.salaries[id]) && w.snapshot.salaries[id] > 0)))) return false;
     const starts = windows.map(([,w]) => w.start).sort((a,b) => a-b);
     if (starts.some((start,i) => i>0 && start-starts[i-1]<14)) return false;

@@ -167,3 +167,54 @@ check('p.morale===55&&TransferBeta.store().talks[p.id].day===S.day');
 run('TransferInbox.support(p.id);');
 check('p.morale===55&&validSave(S)');
 console.log('PASS transfer rules, save/import, winter protection, automatic transfers, results and inbox');
+
+// A window uses persistent sign history so old careers and free-agent edge
+// cases cannot bypass the lock with another buyer, release, or re-import.
+run(`
+w=setupTransfer('post');p=roster(S.teams[1])[0];
+var lockThreshold=TransferBeta.threshold;TransferBeta.threshold=()=>0;
+d=TransferBeta.submit(p.id,Math.max(1000,p.salary*2),365,'starter');
+var movePid=p.id, firstClub=S.club, firstWindow=w.id;
+`);
+check('d.stage==="signed"&&TransferBeta.moved(p)&&TransferBeta.chance(p,2,p.salary*2)===0');
+run(`
+restoreTransfer();p=S.players[movePid];w=TransferBeta.current();
+var lockedBuyer=2;
+sellerMoney=funds13(firstClub);buyerMoney=funds13(lockedBuyer);
+var stale=TransferBeta.newOffer(p,lockedBuyer,1,10000,365,'rotation','direct');
+`);
+check('!TransferBeta.resolve(stale)&&stale.stage==="expired"&&p.team===firstClub&&sellerMoney===funds13(firstClub)&&buyerMoney===funds13(lockedBuyer)');
+check('!TransferBeta.sign(stale,p)&&p.team===firstClub&&validSave(S)');
+check('Market7.status(p).label==="Уже перешёл"');
+run('releasePlayerV1(p);S.transferBeta.offers=S.transferBeta.offers.filter(d=>d.player!==p.id);');
+check('p.team===null&&TransferBeta.moved(p)&&!TransferBeta.submit(p.id,12000,365,"rotation")');
+check('!retirementCandidates(roster().find(q=>q.role===p.role)||roster()[0]).includes(p)');
+run('for(const q of S.players.filter(q=>q.id!==p.id&&q.role===p.role&&q.team===null))q.retired=true;');
+check('signReplacement12(lockedBuyer,p.role)===null&&p.team===null');
+run('var nextLock=TransferCalendar.plan(2028,"winter");S.day=nextLock.start;TransferBeta.open(nextLock);');
+check('!TransferBeta.moved(p)&&!TransferBeta.reason(p,firstClub)');
+
+run(`
+fresh();
+var home=roster()[0], winter=S.transferBeta.windows['2027:winter'], post=S.transferBeta.windows['2027:post'];
+var fixedWinter=3456789, fixedPost=1357911, foreign=roster(S.teams[1])[0];
+`);
+check('TransferBeta.setBuyouts(winter.id,[[foreign.id,10]])!==""');
+check('TransferBeta.setBuyouts(winter.id,[[home.id,0]])!==""&&TransferBeta.setBuyouts(winter.id,[[home.id,2.5]])!==""');
+check('TransferBeta.setBuyouts(winter.id,[[home.id,fixedWinter]])===""&&TransferBeta.setBuyouts(post.id,[[home.id,fixedPost]])===""&&validSave(S)');
+run('var homeId=home.id;restoreTransfer();home=S.players[homeId];winter=S.transferBeta.windows[winter.id];post=S.transferBeta.windows[post.id];');
+check('TransferBeta.buyoutChoice(home,winter)===fixedWinter&&TransferBeta.buyoutChoice(home,post)===fixedPost');
+check('TransferBeta.setBuyouts(post.id,[[home.id,null]])===""&&TransferBeta.buyoutChoice(home,post)===undefined&&TransferBeta.setBuyouts(post.id,[[home.id,fixedPost]])===""');
+run('S.day=winter.start;TransferBeta.open(winter);home.skill+=3;');
+check('TransferBeta.protected(home)&&TransferBeta.fee(home)===fixedWinter&&TransferBeta.askingFee(home)===fixedWinter');
+check('TransferBeta.setBuyouts(winter.id,[[home.id,200000]])!==""&&TransferBeta.fee(home)===fixedWinter&&validSave(S)');
+run(`
+S.day=post.start;TransferBeta.open(post);
+buyer=1;clubState13(S.teams[buyer]).budget=20000000;
+sellerMoney=funds13(S.club);buyerMoney=funds13(buyer);
+d=TransferBeta.newOffer(home,buyer,1,Math.max(1000,home.salary*2),365,'starter','direct');
+TransferBeta.threshold=()=>0;
+`);
+check('!TransferBeta.protected(home)&&TransferBeta.fee(home)===fixedPost&&TransferBeta.resolve(d)&&d.stage==="signed"&&d.fee===fixedPost&&funds13(S.club)===sellerMoney+fixedPost&&funds13(buyer)===buyerMoney-fixedPost&&validSave(S)');
+run('TransferBeta.threshold=lockThreshold;');
+console.log('PASS one signing per window, old saves, automatic replacement, protected and fixed buyouts');

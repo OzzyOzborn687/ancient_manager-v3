@@ -84,6 +84,7 @@ Market7.status = function(p) {
   if (!p || p.retired) return {key:'keep',label:'Недоступен',reason:'Игрок завершил карьеру.'};
   const w = TransferBeta.current();
   if (!w && p.team !== S.club) return {key:'keep',label:'Окно закрыто',reason:'Начало переговоров в следующее трансферное окно.'};
+  if (w && TransferBeta.moved(p,w)) return {key:'keep',label:'Уже перешёл',reason:'Ещё один переход возможен только в следующем окне.'};
   if (p.team === null) return {key:'free',label:'Свободный агент',reason:'Выкуп не нужен.'};
   if (TransferBeta.protected(p)) return {key:'key',label:'Зимняя защита',reason:'Переговоры с игроком после согласия клуба.'};
   if (TransferBeta.requested(p)) return {key:'listed',label:'Запросил трансфер',reason:'Контракт действует, сумма выкупа сохраняется.'};
@@ -100,14 +101,14 @@ MarketUI7.dossier = function(p) {
   const status = Market7.status(p), fee = TransferBeta.fee(p), last = TransferBeta.pair(p,S.club);
   const own = p.team === S.club, protectedPlayer = TransferBeta.protected(p);
   const watch = Market7.ensure().watchlist.includes(p.id);
-  const action = own ? '' : btn(protectedPlayer && !last?.permission ? 'Предложить сумму клубу' : 'Предложить контракт',
+  const action = own ? btn('Фиксированный выкуп','TransferDesk.buyouts()') : btn(protectedPlayer && !last?.permission ? 'Предложить сумму клубу' : 'Предложить контракт',
     'TransferDesk.form('+p.id+')',true,!!TransferBeta.reason(p,S.club,true))+
     btn(watch ? '★ В избранном' : '☆ В избранное','Market7.toggleWatch('+p.id+')');
   return '<aside class="m7-dossier" data-dossier="'+p.id+'"><div class="m7-dossier-top">'+
     (p.team === null ? '' : clubAvatar12(S.teams[p.team],true))+
     '<span>'+esc(this.club(p.team))+' / POS '+(p.role+1)+'</span></div>'+
     '<div class="m7-dossier-hero"><div><h2>'+esc(p.name)+'</h2><strong>'+this.number(p.skill)+'<small>OVR</small></strong></div>'+
-    this.photo(p,true)+'</div><dl class="m7-facts"><div><dt>'+(fee === null || protectedPlayer ? 'Оценка игрока' : 'Фиксированный выкуп')+
+    this.photo(p,true)+'</div><dl class="m7-facts"><div><dt>'+(fee === null || protectedPlayer && !Object.hasOwn(TransferBeta.current()?.snapshot?.customFees || {},p.id) ? 'Оценка игрока' : 'Фиксированный выкуп')+
     '</dt><dd>'+cash(fee ?? value(p))+'</dd></div><div><dt>Текущая зарплата</dt><dd>'+cash(p.salary)+'/нед.</dd></div>'+
     '<div><dt>Доступность</dt><dd class="m7-status-'+status.key+'">'+esc(status.label)+'</dd></div>'+
     '<div><dt>Потенциал</dt><dd>'+this.number(p.potential)+'</dd></div></dl><p class="m7-status-reason">'+esc(status.reason)+'</p>'+

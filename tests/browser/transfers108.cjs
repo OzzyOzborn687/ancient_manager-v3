@@ -66,6 +66,35 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.setViewportSize({width:390,height:844});
     assert.equal(await columns(),1);
     assert.equal(await page.locator('.transfer-inbox').evaluate(el => el.scrollWidth > el.clientWidth),false);
+    // Configure two independent fees using the normal mobile controls.
+    const setup = await page.evaluate(() => {
+      fresh();go('market');
+      return {id:roster()[0].id, winter:S.transferBeta.windows['2027:winter'].id, post:S.transferBeta.windows['2027:post'].id};
+    });
+    await page.locator('.transfer-window').getByRole('button',{name:'Фиксированный выкуп',exact:true}).click();
+    const picker = page.locator('#transfer-buyout-window'), input = page.locator('#transfer-buyout-'+setup.id);
+    await picker.selectOption(setup.winter);
+    await input.fill('3456789');
+    await page.getByRole('button',{name:'Сохранить суммы',exact:true}).click();
+    assert.equal(await page.getByRole('status').filter({hasText:'Суммы сохранены.'}).count(),1);
+    await picker.selectOption(setup.post);
+    await input.fill('1456789');
+    await page.getByRole('button',{name:'Сохранить суммы',exact:true}).click();
+    await picker.selectOption(setup.winter);
+    assert.equal(await input.inputValue(),'3456789');
+    await page.evaluate(async () => {save();await saveQueue;});
+    await page.reload();await page.waitForFunction(()=>window.ancientStartup?.ready);
+    await page.evaluate(({winter,id}) => {
+      const w=S.transferBeta.windows[winter];S.day=w.start;TransferBeta.open(w);
+      TransferDesk.buyouts(winter);
+      if (TransferBeta.fee(S.players[id])!==3456789) throw Error('Incorrect winter fee');
+    },setup);
+    assert.equal(await input.isDisabled(),true);
+    assert.equal(await input.inputValue(),'3456789');
+    await picker.selectOption(setup.post);
+    assert.equal(await input.isDisabled(),false);
+    assert.equal(await input.inputValue(),'1456789');
+    assert.equal(await page.locator('.transfer-modal').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
     assert.deepEqual(errors,[]);
     console.log('PASS desktop and mobile inbox, photos, protected offer, morale action, profile and transfer market');
   } finally {

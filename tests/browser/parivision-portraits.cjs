@@ -17,6 +17,15 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.goto(url);
     await page.waitForFunction(()=>window.ancientStartup?.ready);
     await page.evaluate(() => {
+      window.nextPortraitWindow = () => {
+        const year = circuitYear(S.day);
+        TransferCalendar.plan(year+1,'post');
+        const w = Object.values(TransferBeta.store().windows)
+          .filter(w => w.kind==='post' && w.start>S.day).sort((a,b)=>a.start-b.start)[0];
+        if (!w) throw Error('No next portrait test window');
+        S.day=w.start;
+        TransferBeta.open(w);
+      };
       window.signForPortraitTest = (club, player) => {
         S.club=S.teams.find(t=>t.name===club).id;
         S.budget=10000000;
@@ -123,7 +132,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       },id);
       assert.equal(beforeSave,slot,nick+' keeps same portrait after import');
 
-      await page.evaluate(({id,destination})=>window.signForPortraitTest(destination,S.players[id]),{id,destination});
+      await page.evaluate(({id,destination})=>{window.nextPortraitWindow();window.signForPortraitTest(destination,S.players[id]);},{id,destination});
       await page.waitForFunction(kit=>{
         const img=document.querySelector('.t52-cutout');
         return img?.dataset.kit===kit&&!img.hidden&&img.naturalWidth===240;
@@ -133,7 +142,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       assert(!newProfile.atlas.includes('/pari-live/')&&!newProfile.atlas.includes('/match-pari-'),nick+' left PARIVISION');
       if(destinationKit==='psg'&&name){
         assert(newProfile.atlas.includes('/match-psg-'),nick+' wears the new PSG jersey');
-        await page.evaluate(id=>window.signForPortraitTest('PARIVISION',S.players[id]),id);
+        await page.evaluate(id=>{window.nextPortraitWindow();window.signForPortraitTest('PARIVISION',S.players[id]);},id);
         await page.waitForFunction(()=>{const img=document.querySelector('.t52-cutout');return img?.dataset.kit==='pari'&&!img.hidden&&img.naturalWidth===240;});
         await page.evaluate(id=>{TransferReveal52.close();profile(id);},id);
         assert((await sameCell('.dossier-photo [data-kit="pari"]')).atlas.includes('/match-pari-'));

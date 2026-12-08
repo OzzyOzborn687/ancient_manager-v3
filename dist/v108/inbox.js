@@ -4,7 +4,7 @@ const TransferInbox = {
   offers() {
     return TransferBeta.store().offers.filter(d => d.source === S.club && d.buyer !== S.club &&
       d.window === TransferBeta.current()?.id && S.players[d.player]?.team === S.club &&
-      TransferBeta.pending(d) && S.day <= d.expires).sort((a,b) => a.expires-b.expires || b.id-a.id);
+      TransferBeta.pending(d) && !TransferBeta.moved(S.players[d.player]) && S.day <= d.expires).sort((a,b) => a.expires-b.expires || b.id-a.id);
   },
   cards() {
     const groups = new Map(), cards = [], departures = [];
@@ -132,6 +132,44 @@ const TransferDesk = {
         esc(p.name)+' · OVR '+Math.round(p.skill)+(TransferBeta.requested(p) ? ' · запросил трансфер' : '')+'</label>').join('')+
       '</fieldset><div class="actions">'+btn('Готово','closeModal()',true)+'</div></section>');
   },
+  buyoutWindows() {
+    return Object.values(TransferBeta.store().windows).filter(w => w.start+TransferCalendar.length>S.day)
+      .sort((a,b) => a.start-b.start);
+  },
+  buyouts(windowId,feedback='') {
+    const windows = this.buyoutWindows();
+    const w = windows.find(row => row.id === windowId) ??
+      windows.find(row => S.day < row.start && !row.snapshot) ?? windows[0];
+    if (!w) return Market7.fail('Пока нет запланированных трансферных окон.');
+    const locked = !!w.snapshot || S.day >= w.start;
+    const players = TransferBeta.owned(S.club).sort((a,b) => a.role-b.role || Number(b.active)-Number(a.active) || a.id-b.id);
+    const list = players.map(p => {
+      const current = locked ? TransferBeta.fee(p,w) : TransferBeta.buyoutChoice(p,w);
+      return '<div><label for="transfer-buyout-'+p.id+'"><strong>'+esc(p.name)+'</strong> · '+esc(ROLES[p.role])+'</label>'+
+        '<input id="transfer-buyout-'+p.id+'" data-buyout-player="'+p.id+'" type="number" min="1" max="1000000000" step="1" inputmode="numeric"'+
+        (locked ? ' disabled' : '')+' value="'+(current ?? '')+'" placeholder="'+(locked ? '—' : Math.max(1000,value(p)))+'"></div>';
+    }).join('');
+    openModal('<section class="transfer-modal"><span class="eyebrow">УСЛОВИЯ ПРОДАЖИ</span><h2>Фиксированный выкуп</h2>'+
+      '<form onsubmit="TransferDesk.saveBuyouts();return false"><label for="transfer-buyout-window">Трансферное окно</label>'+
+      '<select id="transfer-buyout-window" onchange="TransferDesk.buyouts(this.value)">'+
+      windows.map(row => '<option value="'+esc(row.id)+'" '+(row===w?'selected':'')+'>'+esc(TransferBeta.windowName(row)+' · '+date(row.start))+'</option>').join('')+
+      '</select><p>'+(locked ? 'Цены зафиксированы до закрытия окна.' : 'Укажите цену в долларах. Пустое поле оставляет автоматическую оценку. Сумма зафиксируется в день открытия.')+
+      (w.kind === 'winter' ? ' Зимняя защита по-прежнему требует вашего согласия.' : '')+'</p>'+
+      (feedback ? '<p role="status">'+esc(feedback)+'</p>' : '')+
+      (list || '<p>В клубе пока нет игроков с действующими контрактами.</p>')+
+      '<div class="actions">'+(!locked && list ? '<button type="submit" class="primary">Сохранить суммы</button>' : '')+
+      '<button type="button" onclick="closeModal()">Закрыть</button></div></form></section>');
+  },
+  saveBuyouts() {
+    const windowId = $('transfer-buyout-window')?.value;
+    if (!windowId) return false;
+    const rows = [...$('modal').querySelectorAll('[data-buyout-player]:not(:disabled)')].map(input =>
+      [Number(input.dataset.buyoutPlayer),input.value === '' ? null : Number(input.value)]);
+    const error = TransferBeta.setBuyouts(windowId,rows);
+    if (error) return Market7.fail(error);
+    render();this.buyouts(windowId,'Суммы сохранены.');
+    return true;
+  },
   banner(all=false) {
     const windows = Object.values(TransferBeta.store().windows).filter(w => w.start+14>S.day)
       .sort((a,b) => a.start-b.start);
@@ -142,7 +180,7 @@ const TransferDesk = {
         esc(TransferBeta.windowName(w))+'</h3><p>'+esc(date(w.start)+' — '+date(w.start+13))+
         (active ? ' · осталось '+(w.start+14-S.day)+' дн.' : '')+'</p></div>';
     }).join('')+'<div class="actions">'+(this.winter() ? btn('Зимняя защита','TransferDesk.protection()') : '')+
-      btn('Входящие' + (TransferInbox.offers().length ? ' · '+TransferInbox.offers().length : ''),"go('messenger103')")+'</div></section>';
+      btn('Фиксированный выкуп','TransferDesk.buyouts()')+btn('Входящие' + (TransferInbox.offers().length ? ' · '+TransferInbox.offers().length : ''),"go('messenger103')")+'</div></section>';
   },
   form(id, feedback='', terms=null) {
     const p = S.players[id];
@@ -159,7 +197,7 @@ const TransferDesk = {
       (feedback ? '<p role="status">'+esc(feedback)+'</p>' : '')+
       '<form onsubmit="TransferDesk.submit('+id+','+clubFirst+');return false">'+(clubFirst ?
         '<p>Зимняя защита действует до конца окна. Сначала согласуйте сумму с клубом.</p><label for="transfer-fee">Предложение о продаже, $</label>'+
-        '<input id="transfer-fee" type="number" min="1" step="1" required value="'+Math.ceil(fee*(p.active ? 1.35 : 1.12)/1000)*1000+'">' :
+        '<input id="transfer-fee" type="number" min="1" step="1" required value="'+TransferBeta.askingFee(p)+'">' :
         '<p>'+(p.team === null ? 'Свободный агент · выкуп не требуется' : (protectedPlayer ? 'Согласованная цена' : 'Фиксированный выкуп')+' · '+cash(fee))+
         '</p><label for="transfer-salary">Зарплата в неделю, $</label><input id="transfer-salary" type="number" min="1000" max="1000000" step="1" required value="'+salary+'">'+
         '<label for="transfer-days">Срок</label><select id="transfer-days">'+options+'</select><label for="transfer-role">Роль</label><select id="transfer-role">'+
@@ -191,6 +229,6 @@ const TransferDesk = {
         esc(d.message || labels[d.stage])+'</p></div>'+
         (incoming && TransferInbox.offers().some(o => o.id === d.id) ? btn('Условия оффера','TransferInbox.details('+d.id+')') :
           !incoming && TransferBeta.current()?.id === d.window && ['clubAllowed','playerRefused'].includes(d.stage) &&
-          S.players[d.player].team === d.source ? btn('Предложить контракт','TransferDesk.form('+d.player+')') : '')+'</article>').join('')+'</section>';
+          S.players[d.player].team === d.source && !TransferBeta.moved(S.players[d.player]) ? btn('Предложить контракт','TransferDesk.form('+d.player+')') : '')+'</article>').join('')+'</section>';
   }
 };
