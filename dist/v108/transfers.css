@@ -1,0 +1,74 @@
+.transfer-inbox {
+  --mail-bg: #10141d;
+  --mail-line: #303642;
+  margin: 0 0 2rem;
+  padding: clamp(14px, 2.4vw, 34px);
+  color: #f5f4f3;
+  background: radial-gradient(ellipse at 75% 0, #181d29, #0d1017 72%);
+  border: 1px solid var(--mail-line);
+  border-radius: 12px;
+}
+.transfer-inbox header { margin-bottom: 1.4rem; }
+.transfer-inbox header span { color: #b7b3b2; font-size: .73rem; letter-spacing: .22em; }
+.transfer-inbox header h2 { margin: .25rem 0 0; font-size: clamp(2.2rem,4vw,3.8rem); line-height: 1; }
+.transfer-inbox-empty { color: #b7b3b2; margin-bottom: 0; }
+.transfer-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.transfer-card {
+  --mail-accent: #ecc266;
+  --mail-glow: #83602d33;
+  position: relative;
+  display: grid;
+  align-items: stretch;
+  min-height: 206px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--mail-line);
+  border-radius: 9px;
+  background: radial-gradient(ellipse at 85% 85%, var(--mail-glow), transparent 70%), var(--mail-bg);
+}
+.transfer-red { --mail-accent: #ec827e; --mail-glow: #933d4533; }
+.transfer-blue { --mail-accent: #8dd4ef; --mail-glow: #3775a944; }
+.transfer-card-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  position: relative;
+  z-index: 1;
+  padding: clamp(12px, 2vw, 22px);
+  padding-inline-end: 32%;
+  background: linear-gradient(90deg, #0d1018 10%, #0d1018f7 38%, #0d1018b3 59%, transparent 92%);
+}
+.transfer-card-copy small { color: var(--mail-accent); font-weight: 650; display: flex; align-items: center; gap: .55rem; }
+.transfer-card-copy small i { width: .56rem; height: .56rem; border-radius: 50%; background: currentColor; flex: none; }
+.transfer-card-copy h3 { margin: .5rem 0 .35rem; font-size: clamp(1.22rem,2.1vw,2rem); line-height: 1.05; overflow-wrap: anywhere; }
+.transfer-card-copy p { margin: 0; color: #d3d0d0; line-height: 1.35; }
+.transfer-card-copy .transfer-names { margin-top: .2rem; font-size: .76rem; }
+.transfer-card-copy button { margin-top: .9rem; min-height: 37px; border: 1px solid #625c59; border-radius: 6px; background: #373433; color: #fff; padding: 7px 12px; }
+.transfer-card-copy button:hover { border-color: var(--mail-accent); }
+.transfer-art { position: absolute; inset: 5px 0 0 42%; display: flex; justify-content: end; align-items: end; pointer-events: none; }
+.transfer-art .m7-portrait.m7-large { width: min(100%, 210px); height: 100%; background: none; border: 0; border-radius: 0; }
+.transfer-art .m7-portrait.m7-large + .m7-portrait.m7-large { margin-left: -40%; }
+.transfer-art .m7-portrait.m7-large > img { object-fit: contain; object-position: center bottom; }
+.transfer-art .m7-portrait.m7-large > span:last-child { background: none; color: #abb9d8; opacity: .43; }
+.transfer-art .transfer-club { position: absolute; inset: auto 5% 11% auto; }
+.transfer-club .club-avatar12 { width: 52px; height: 52px; background: #0e1626; }
+.transfer-blue .transfer-art .m7-portrait { margin-right: 17%; }
+.transfer-window { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.4rem; padding: 14px 18px; margin-bottom: 1rem; border: 1px solid #344348; background: #141d23; border-radius: 8px; }
+.transfer-window h3,.transfer-window p { margin: .25rem 0; }
+.transfer-window .actions,.transfer-modal .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.transfer-modal { width: min(100%, 520px); }
+.transfer-modal form { display: grid; gap: .55rem; }
+.transfer-modal form input,.transfer-modal form select { width: 100%; }
+.transfer-modal fieldset { display: grid; gap: 10px; text-align: left; }
+.transfer-modal fieldset label { display: flex; gap: 8px; align-items: center; }
+.transfer-modal fieldset input { width: auto; }
+.transfer-terms { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.transfer-terms dd { margin: 0; font-weight: 750; }
+.transfer-history { padding: 12px; }
+.transfer-history article { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #303642; padding: 10px 0; }
+.transfer-history article p { margin: .2rem 0; }
+@media (max-width: 860px) {
+  .transfer-card-grid { grid-template-columns: 1fr; }
+  .transfer-card { min-height: 164px; }
+}
