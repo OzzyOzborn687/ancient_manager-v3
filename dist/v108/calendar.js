@@ -142,7 +142,7 @@ const TransferCalendar = {
     S.events.sort((a,b) => a.day-b.day || a.id-b.id);
   },
   active() {
-    return Object.values(S.transferBeta?.windows || {}).find(w => S.day >= w.start && S.day < w.start + this.length);
+    return Object.values(S?.transferBeta?.windows || {}).find(w => S.day >= w.start && S.day < w.start + this.length);
   },
   defer(window, start) {
     const later = Object.values(S.transferBeta.windows).filter(w => w.start > window.start && !w.snapshot)

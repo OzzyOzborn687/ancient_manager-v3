@@ -93,7 +93,17 @@ buyerMoney=S.budget;
 d=TransferBeta.submit(p.id,Math.max(1000,p.salary*2),365,'rotation');
 `);
 check('d.stage==="signed"&&d.fee===0&&S.budget===buyerMoney&&p.team===S.club');
-run('S.day=w.start+14;');
+run(`
+var eventDuringBreak = {id:99990,day:S.day-15,duration:7,name:'Отложенный турнир',
+ series:'FISSURE',pool:100000,qualified13:S.teams.filter(t=>t.id!==S.club&&roster(t).length===5).slice(0,8).map(t=>t.id)};
+S.events.push(eventDuringBreak);
+Background51.queue(eventDuringBreak);
+Background51.update();
+`);
+check('eventDuringBreak.background51.status==="queued"&&!eventDuringBreak.background51.state');
+run('S.day=w.start+14;Background51.update();');
+check('eventDuringBreak.background51.status!=="queued"');
+
 check('TransferBeta.current()===null&&TransferBeta.submit(S.players.find(p=>p.team===1).id,8000,365,"starter")===false');
 
 run(`
