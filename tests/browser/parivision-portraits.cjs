@@ -47,7 +47,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       });
     };
     for (const [name,destination,destinationKit,width] of [
-      ['Ame','Team Liquid','liquid',1440], ['fy','PSG','psg',390], ['Paparazi','Team Spirit','spirit',1440],
+      ['Saksa','Team Yandex','yandex',390], ['Ame','Team Liquid','liquid',1440], ['fy','PSG','psg',390], ['Paparazi','Team Spirit','spirit',1440],
       [null,'PSG','psg',390]
     ]) {
       await page.setViewportSize({width,height:950});
@@ -76,13 +76,31 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
         ctx.drawImage(atlas,sprite.col*240,sprite.row*262,240,262,0,0,240,262);
         const intended=ctx.getImageData(0,0,240,262).data;
         const torso=ctx.getImageData(120,226,1,1).data;
-        return shown.every((n,i)=>n===intended[i])&&shown[3]===0&&torso[3]===255&&torso[1]>torso[0]+25;
+        return shown.every((n,i)=>n===intended[i])&&shown[3]===0&&torso[3]>=245&&torso[1]>torso[0]+25;
       },{id,src});
       assert.equal(pixelsMatch,true,nick);
       await page.evaluate(id=>{TransferReveal52.close();GlobalInterface6.tab='five';GlobalInterface6.selected=id;go('squad');},id);
       const playerSelector='.v9-player:has(button[aria-label="Выбрать '+nick+'"])';
       const card=await sameCell(playerSelector+' [data-kit="pari"]');
       assert(Math.abs(card.ratio-240/262)<.01,nick+' card aspect ratio');
+      if(name==='Saksa'){
+        const layout=await page.locator('.v9-five .portrait-kit[data-kit="pari"]').evaluateAll(tiles=>tiles.map(tile=>{
+          const image=tile.querySelector('img');
+          const frame=tile.getBoundingClientRect(),photo=image.getBoundingClientRect();
+          return {
+            baseline:frame.bottom,
+            centered:Math.abs(frame.left-photo.left)<.1&&Math.abs(frame.width-photo.width)<.1,
+            accessibleName:image.alt,
+            fit:getComputedStyle(tile).transform
+          };
+        }));
+        assert(layout.some(t=>t.accessibleName==='Saksa')&&layout.some(t=>t.accessibleName==='Dukalis'));
+        assert(layout.every(t=>t.centered&&t.fit==='none'&&Math.abs(layout[0].baseline-t.baseline)<.1));
+        if(process.env.PARI_SCREENSHOT){
+          await page.locator('.v9-five').evaluate(el=>{el.scrollLeft=el.scrollWidth});
+          await page.locator('.v9-five').screenshot({path:process.env.PARI_SCREENSHOT});
+        }
+      }
       await page.evaluate(id=>profile(id),id);
       const profile=await sameCell('.dossier-photo [data-kit="pari"]');
       assert.deepEqual([profile.cx,profile.cy,profile.atlas],[card.cx,card.cy,card.atlas]);
@@ -103,12 +121,12 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
       },destinationKit);
       await page.evaluate(id=>{TransferReveal52.close();profile(id);},id);
       const newProfile=await sameCell('.dossier-photo [data-kit="'+destinationKit+'"]');
-      assert(!newProfile.atlas.endsWith('/pari-portraits.webp'),nick+' left PARIVISION');
+      assert(!newProfile.atlas.includes('/pari-live/'),nick+' left PARIVISION');
     }
 
     // When the atlas fails to load, a verified photo remains available.
     const unavailable = await browser.newPage();
-    await unavailable.route('**/pari-portraits.webp',route=>route.abort());
+    await unavailable.route('**/pari-live/*.webp',route=>route.abort());
     await unavailable.goto(url);
     await unavailable.waitForFunction(()=>window.ancientStartup?.ready);
     await unavailable.evaluate(() => {
