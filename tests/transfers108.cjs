@@ -34,6 +34,30 @@ assert.deepEqual(evaluate('[2,3,7,8,15,16,-2,-3,-7,-8,-15,-16].map(n=>TransferBe
 
 check('Object.values(S.transferBeta.windows).every(w=>!S.events.some(e=>TransferCalendar.live(e)&&TransferCalendar.overlaps(e.day,e.duration,w)))');
 check('Object.values(S.transferBeta.windows).filter(w=>w.year===2027).length===2');
+check('S.day===0&&TransferBeta.current().opening&&TransferBeta.current().start===0');
+check('Object.keys(TransferBeta.current().snapshot.protection).length===0');
+run(`
+var openingWindow=TransferBeta.current();
+var openingPlayer=roster(S.teams.find(t=>t.id!==S.club&&roster(t).length===5))[0];
+var openingFee=TransferBeta.fee(openingPlayer);
+function checkOpeningOffer(){return TransferBeta.chance(openingPlayer,S.club,openingPlayer.salary)>0;}
+`);
+check('openingFee>0&&checkOpeningOffer()');
+run('for(let day=0;day<13;day++)tick();restoreTransfer();openingPlayer=S.players[openingPlayer.id];');
+check('S.day===13&&TransferBeta.current().opening&&TransferBeta.fee(openingPlayer)===openingFee&&checkOpeningOffer()');
+run('tick();restoreTransfer();');
+check('S.day===14&&TransferBeta.current()===null&&validSave(S)&&Object.values(S.transferBeta.windows).filter(w=>w.opening).length===1');
+check('nextEvent()?.day>=14&&Object.values(S.transferBeta.windows).filter(w=>w.year===2026).length===1');
+run(`
+fresh();
+var legacyOpening=S.transferBeta.windows[openingWindow.id];
+delete legacyOpening.opening;
+delete legacyOpening.snapshot;
+legacyOpening.start=62;
+restoreTransfer();
+`);
+check('S.day===0&&TransferBeta.current()===null&&!S.transferBeta.windows[openingWindow.id].opening');
+run('fresh();');
 run("w=S.transferBeta.windows['2027:winter'];S.transferBeta.choices[w.id]={[S.club]:[roster()[4].id]};S.day=w.start;TransferBeta.open(w);");
 check('w.snapshot.protection[S.club].length===1 && w.snapshot.protection[S.club][0]===roster()[4].id');
 check('S.teams.filter(t=>t.id!==S.club).every(t=>w.snapshot.protection[t.id].join()===TransferBeta.top(t.id).join())');

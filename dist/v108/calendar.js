@@ -67,6 +67,10 @@ const TransferCalendar = {
     windows[id] = window;
     return window;
   },
+  startCareer() {
+    const year = circuitYear(S.day), id = year + ':post';
+    TransferBeta.store().windows[id] = {id, year, kind:'post', start:S.day, opening:true};
+  },
   install() {
     if (!S?.v5?.sceneReady || Scene5.loading || Scene5.installing) return;
     const year = circuitYear(S.day);
@@ -91,7 +95,7 @@ const TransferCalendar = {
       .sort((a,b) => a.start-b.start);
     const events = S.events.filter(e => this.live(e) && this.unplayed(e) && !Background51.admissionBlocked(e));
     const mainEvents = events.filter(e => this.main(e)).sort((a,b) => a.day-b.day || a.id-b.id);
-    for (const window of windows.filter(w => !w.snapshot)) {
+    for (const window of windows.filter(w => !w.snapshot && !w.opening)) {
       // Preserve published dates for main events before reserving a transfer break.
       for (const e of mainEvents) {
         if (this.overlaps(e.day,this.duration(e),window)) this.defer(window,e.day+this.duration(e));

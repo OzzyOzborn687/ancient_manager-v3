@@ -21,6 +21,7 @@ const freshBeforeTransferBeta = fresh;
 fresh = function(...args) {
   const result = freshBeforeTransferBeta(...args);
   TransferBeta.migrateLegacy();
+  TransferCalendar.startCareer();
   TransferCalendar.install();
   const window = TransferCalendar.active();
   if (window) TransferBeta.open(window);

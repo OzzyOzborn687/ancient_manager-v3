@@ -6,7 +6,8 @@ run(`
 function setupDual(){
  fresh();S.calendar21.installedDay=99999;
  const field=S.teams.filter(t=>roster(t).length===5).slice(0,8).map(t=>t.id);
- S.events=[10,11,12].map((day,index)=>({id:900+index,name:'Серия '+index,series:'FISSURE',
+ const days=[10,11,12].map(day=>TransferCalendar.length+day);
+ S.events=days.map((day,index)=>({id:900+index,name:'Серия '+index,series:'FISSURE',
   day,duration:7,plannedDay21:day,plannedDuration21:7,baselineKey21:'dual-test-'+index,
   formatKey6:'fissure',pool:100000,qualified13:[...field]}));
  Admissions5.install();
@@ -18,7 +19,7 @@ function loadDual(){
 setupDual();DualCalendar.choose(901);loadDual();
 `);
 assert(run('nextEvent().id===900&&Calendar105.panel().includes("Играть оба")&&validSave(S)'));
-run('S.day=10;startEvent();');
+run('S.day=nextEvent().day;startEvent();');
 assert(run('S.active.event===900&&S.events.find(e=>e.id===902).withdrawnClub105===S.club&&S.events.find(e=>e.id===901).withdrawnClub105===undefined'));
 run(`var historyDual=[],timeDual=[],extraCharges=0;
  function playPair(){
@@ -48,5 +49,5 @@ assert(run('!S.parallelCalendar107&&S.calendar105Choice.event===900'));
 console.log('PASS parallel series, fatigue multiplier, third tournament, save/reload and switch to single choice');
 run('setupDual();DualCalendar.choose(902,901);');
 assert(run('nextEvent()?.id===901&&S.parallelCalendar107.events.join(",")==="901,902"'));
-run('S.day=11;startEvent();');
+run('S.day=nextEvent().day;startEvent();');
 assert(run('S.active?.event===901&&S.events.find(e=>e.id===900).withdrawnClub105===S.club&&validSave(S)'));

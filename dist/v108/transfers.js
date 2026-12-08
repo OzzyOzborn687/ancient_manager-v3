@@ -32,6 +32,7 @@ const TransferBeta = {
     log(this.windowName(window)+' · '+team.name+' · до '+date(window.start+13)+'.');
   },
   windowName(w) {
+    if (w.opening) return 'Стартовое трансферное окно после TI';
     return w.kind === 'winter' ? 'Зимнее трансферное окно' : 'Трансферное окно после TI';
   },
   protected(p, w=this.current()) {
@@ -394,6 +395,7 @@ const TransferBeta = {
     const windows = Object.entries(s.windows);
     if (!windows.every(([id,w]) => object(w) && id === w.id && id === w.year+':'+w.kind &&
         Number.isSafeInteger(w.year) && w.year >= 2026 && ['winter','post'].includes(w.kind) && day(w.start) &&
+        (w.opening === undefined || w.opening === true && w.kind === 'post' && w.start === 0 && w.year === circuitYear(0)) &&
         (!w.snapshot || object(w.snapshot) && w.start <= x.day && day(w.snapshot.seed) &&
          protection(w.snapshot.protection) && object(w.snapshot.ranks) &&
          Object.entries(w.snapshot.ranks).every(([id,n]) => club(+id) && day(n) && n > 0) &&

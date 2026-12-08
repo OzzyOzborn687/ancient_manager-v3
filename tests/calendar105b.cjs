@@ -88,14 +88,15 @@ run(`
   return {id,name:'Calendar test '+id,series:'FISSURE',baselineKey21:'test-'+id,plannedDay21:day,
    plannedDuration21:7,day,duration:7,pool:1e6,qualified13:field};
  }
- var first105=edition105(910,10,firstField105),selected105=edition105(911,11,firstField105),
-  parallel105=edition105(912,11,otherField105);
+ var firstDay105=TransferCalendar.length+10;
+ var first105=edition105(910,firstDay105,firstField105),selected105=edition105(911,firstDay105+1,firstField105),
+  parallel105=edition105(912,firstDay105+1,otherField105);
  S.events=[first105,selected105,parallel105];Admissions5.install();
  Calendar105.pick(selected105.id);
  S=decodePacket(makePacket(S,'Выбор участия')).state;migrate();
 `);
 assert(run('nextEvent()?.id===911&&Calendar105.panel().includes("Выбор участия")'));
-run('S.day=11;startEvent();Background51.update();');
+run('S.day=nextEvent().day;startEvent();Background51.update();');
 assert(run(`
  S.active?.event===911&&S.events.find(e=>e.id===910).withdrawnClub105===S.club&&
  S.events.find(e=>e.id===912).background51?.state?.event===912&&
