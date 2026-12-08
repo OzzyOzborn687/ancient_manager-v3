@@ -95,6 +95,25 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     assert.equal(await input.isDisabled(),false);
     assert.equal(await input.inputValue(),'1456789');
     assert.equal(await page.locator('.transfer-modal').evaluate(el=>el.scrollWidth>el.clientWidth+1),false);
+    await page.evaluate(() => {
+      closeModal();
+      fresh(S.teams.find(t=>t.psg91).id);
+      S.day=16; // 31 October, after the normal 14-day window.
+      go('messenger103');
+    });
+    const exclusive = page.locator('.transfer-card').filter({hasText:'Ame готов перейти в PSG'});
+    assert.equal(await exclusive.count(),1);
+    await exclusive.getByRole('button',{name:'Предложить контракт',exact:true}).click();
+    const modal = page.locator('.transfer-modal').filter({hasText:'ЭКСКЛЮЗИВ PSG'});
+    assert.equal(await modal.count(),1);
+    await modal.locator('#transfer-salary').fill('12000');
+    await modal.getByRole('button',{name:'Предложить контракт',exact:true}).click();
+    await page.waitForFunction(()=>{const img=document.querySelector('.t52-cutout[data-kit="psg"]');return img&&!img.hidden&&img.naturalWidth===240;});
+    assert(await page.evaluate(()=>S.players[0].team===S.club&&!TransferBeta.current()&&validSave(S)));
+    await page.getByRole('button',{name:'Пропустить анимацию трансфера',exact:true}).click();
+    await page.evaluate(async()=>{save();await saveQueue;});
+    await page.reload();await page.waitForFunction(()=>window.ancientStartup?.ready);
+    assert(await page.evaluate(()=>S.players[0].team===S.club&&validSave(S)&&!TransferBeta.exclusivePlayer()));
     assert.deepEqual(errors,[]);
     console.log('PASS desktop and mobile inbox, photos, protected offer, morale action, profile and transfer market');
   } finally {

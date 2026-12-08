@@ -8,6 +8,28 @@ const TransferBeta = {
     const window = TransferCalendar.active();
     return window?.snapshot ? window : null;
   },
+  ameOctober(p, buyer=S.club) {
+    const club = S.teams[buyer], source = p && S.teams[p.team], date = gameDate();
+    return buyer === S.club && (club?.psg91 === true || club?.v5Key === 'psg-career') &&
+      !!p && !p.fiction && !p.retired && nameKey4(p.name) === 'ame' &&
+      !!source && !source.fiction && nameKey4(source.name) === 'xtremegaming' &&
+      date.getUTCFullYear() === gameDate(0).getUTCFullYear() && date.getUTCMonth() === 9;
+  },
+  offerWindow(p, buyer=S.club) {
+    const regular = this.current();
+    if (regular || !this.ameOctober(p,buyer)) return regular;
+    // The opening snapshot supplies the original fee and history tag. The
+    // exclusive deal can outlive that window without reopening it for others.
+    const opening = S.transferBeta?.windows[gameDate(0).getUTCFullYear()+':post'];
+    if (!opening) return null;
+    // Pre-window saves may have a later opening date and no snapshot yet.
+    // Use a transient quote for this one synchronous negotiation only.
+    return opening.snapshot ? opening : {...opening,snapshot:{protection:{},fees:{[p.id]:Math.max(1000,value(p))}}};
+  },
+  exclusivePlayer() {
+    return S.players.find(p => this.ameOctober(p,S.club) &&
+      this.offerWindow(p,S.club) && !this.moved(p,this.offerWindow(p,S.club)));
+  },
   owned(id) {
     return S.players.filter(p => p.team === id && !p.retired && p.contract > 0);
   },
@@ -84,7 +106,7 @@ const TransferBeta = {
     if (base === null || !this.protected(p,w) || Object.hasOwn(w?.snapshot?.customFees || {},p.id)) return base;
     return Math.ceil(base*(p.active ? 1.35 : 1.12)/1000)*1000;
   },
-  fee(p, w=this.current()) {
+  fee(p, w=this.offerWindow(p)) {
     if (p.team === null) return 0;
     return w?.snapshot?.fees[p.id] ?? null;
   },
@@ -146,24 +168,29 @@ const TransferBeta = {
     n = Math.imul(n ^ n>>>15, 0x846ca68b);
     return ((n ^ n>>>16) >>> 0) / 4294967296 * 100;
   },
-  pair(p, buyer, window=this.current()) {
+  pair(p, buyer, window=this.offerWindow(p,buyer)) {
     if (!window) return null;
     return this.store().offers.findLast(d => d.window === window.id && d.player === p.id && d.buyer === buyer && d.source === p.team);
   },
   reason(p, buyer, clubTerms=false) {
     if (!p || p.retired || p.team === buyer || !S.teams[buyer]) return 'Игрок недоступен.';
-    if (!this.current()) return 'Сделки доступны в трансферное окно.';
-    if (this.moved(p)) return 'Игрок уже сменил клуб в этом окне.';
-    if (this.fee(p) === null) return 'Цена для этого клуба появится в следующем окне.';
-    if (Live102.busy(buyer) || Live102.busy(p.team) || buyer === S.club && busy13) return 'Дождитесь завершения текущей серии.';
-    const deal = this.pair(p,buyer);
-    if (this.protected(p) && deal?.stage === 'clubRefused') return 'Клуб отклонил продажу до окончания защиты.';
-    if (this.protected(p) && !clubTerms && !deal?.permission) return 'Нужно согласие клуба-продавца.';
+    const w = this.offerWindow(p,buyer), exclusive = this.ameOctober(p,buyer);
+    if (!exclusive && this.ameOctober(p,S.club)) return 'Ame ведёт эксклюзивные переговоры с PSG до 31 октября.';
+    if (!w) return 'Сделки доступны в трансферное окно.';
+    if (this.moved(p,w)) return 'Игрок уже сменил клуб в этом окне.';
+    if (this.fee(p,w) === null) return 'Цена для этого клуба появится в следующем окне.';
+    if ((exclusive ? Live102.mapBusy(buyer) || Live102.mapBusy(p.team) :
+         Live102.busy(buyer) || Live102.busy(p.team)) || buyer === S.club && busy13) return 'Дождитесь завершения текущей серии.';
+    if (exclusive) return '';
+    const deal = this.pair(p,buyer,w);
+    if (this.protected(p,w) && deal?.stage === 'clubRefused') return 'Клуб отклонил продажу до окончания защиты.';
+    if (this.protected(p,w) && !clubTerms && !deal?.permission) return 'Нужно согласие клуба-продавца.';
     return '';
   },
   chance(p, buyer, salary) {
     if (this.reason(p,buyer)) return 0;
-    const {ranks,results,salaries} = this.current().snapshot;
+    if (this.ameOctober(p,buyer)) return 100;
+    const {ranks,results,salaries} = this.offerWindow(p,buyer).snapshot;
     return clamp(45+this.salaryBonus(salaries[p.id],salary)+
       this.rankBonus(ranks[buyer],ranks[p.team])+(results[p.team]||0),5,95);
   },
@@ -179,9 +206,11 @@ const TransferBeta = {
     return Live102.available(buyer) < fee+salary*4+severance ? 'Покупатель не сохраняет финансовый резерв.' : '';
   },
   newOffer(p, buyer, fee, salary, days, role, stage) {
-    const w = this.current();
+    const w = this.offerWindow(p,buyer);
+    const deadline = this.ameOctober(p,buyer)
+      ? TransferCalendar.date(gameDate(0).getUTCFullYear(),9,31) : w.start+13;
     const d = {id:this.store().next++, window:w.id, player:p.id, buyer, source:p.team,
-      created:S.day, expires:Math.min(w.start+13,S.day+(stage==='clubPending' ? 3 : 1)),
+      created:S.day, expires:Math.min(deadline,S.day+(stage==='clubPending' ? 3 : 1)),
       fee, salary, days, role, stage, permission:false};
     this.store().offers.push(d);
     return d;
@@ -205,7 +234,8 @@ const TransferBeta = {
     if (reason) return Market7.fail(reason);
     if (!Number.isSafeInteger(salary) || salary < 1000 || salary > 1000000 ||
         ![180,365,730,1095].includes(days) || !['starter','rotation'].includes(role)) return Market7.fail('Проверьте условия контракта.');
-    const previous = this.pair(p,buyer), fee = this.protected(p) ? previous.fee : this.fee(p);
+    const w = this.offerWindow(p,buyer), exclusive = this.ameOctober(p,buyer);
+    const previous = this.pair(p,buyer,w), fee = !exclusive && this.protected(p,w) ? previous.fee : this.fee(p,w);
     const moneyError = this.financial(p,buyer,fee,salary,role);
     if (moneyError) return Market7.fail(moneyError);
     const d = this.newOffer(p,buyer,fee,salary,days,role,'direct');
@@ -215,8 +245,8 @@ const TransferBeta = {
     return d;
   },
   resolve(d) {
-    const p = S.players[d.player], w = this.current();
-    if (p && w?.id === d.window && (!this.protected(p,w) || Object.hasOwn(w.snapshot.customFees || {},p.id))) d.fee = this.fee(p,w) ?? d.fee;
+    const p = S.players[d.player], w = this.offerWindow(p,d.buyer), exclusive = this.ameOctober(p,d.buyer);
+    if (p && w?.id === d.window && (exclusive || !this.protected(p,w) || Object.hasOwn(w.snapshot.customFees || {},p.id))) d.fee = this.fee(p,w) ?? d.fee;
     const reason = !w || w.id !== d.window || S.day > d.expires ? 'Предложение истекло.' :
       p?.team !== d.source ? 'Игрок уже сменил клуб.' :
       this.reason(p,d.buyer) || this.financial(p,d.buyer,d.fee,d.salary,d.role);
@@ -225,7 +255,7 @@ const TransferBeta = {
       d.message = reason;
       return false;
     }
-    if (this.threshold(this.current(),p.id,d.buyer) >= this.chance(p,d.buyer,d.salary)) {
+    if (!exclusive && this.threshold(w,p.id,d.buyer) >= this.chance(p,d.buyer,d.salary)) {
       d.stage = 'playerRefused';
       d.message = 'Игрок отклонил условия.';
       return false;
@@ -233,7 +263,8 @@ const TransferBeta = {
     return this.sign(d,p);
   },
   sign(d,p) {
-    if (!p || p.retired || p.team !== d.source || p.team === d.buyer || this.current()?.id !== d.window || this.moved(p)) {
+    const w = this.offerWindow(p,d.buyer), exclusive = this.ameOctober(p,d.buyer);
+    if (!p || p.retired || p.team !== d.source || p.team === d.buyer || w?.id !== d.window || this.moved(p,w)) {
       d.stage = 'expired';
       d.message = 'Игрок недоступен для этого перехода.';
       return false;
@@ -261,8 +292,8 @@ const TransferBeta = {
         if (from === S.club) S.chem = clamp(S.chem-8);
         else team.chem = clamp(team.chem-8);
       }
-      const list = this.current().snapshot.protection[from];
-      if (list) this.current().snapshot.protection[from] = list.filter(id => id !== p.id);
+      const list = w.snapshot.protection[from];
+      if (list) w.snapshot.protection[from] = list.filter(id => id !== p.id);
     }
     if (d.role === 'starter' && incumbent) {
       if (buyer !== S.club && S.players.filter(q => q.team === buyer && !q.active && !q.retired).length >= 3) {
@@ -284,7 +315,8 @@ const TransferBeta = {
     transferEntryV1(p,from,buyer,'sign',d.fee,d.window);
     if (buyer !== S.club) Live102.club(buyer).lastMove = S.day;
     d.stage = 'signed';
-    d.message = 'Переход завершён.';
+    d.message = exclusive ? 'Эксклюзив: Ame подписал контракт с PSG.' : 'Переход завершён.';
+    if (exclusive) log(d.message);
     for (const other of this.store().offers) {
       if (other !== d && other.player === p.id && this.pending(other)) {
         other.stage = 'expired';

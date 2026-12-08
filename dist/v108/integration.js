@@ -82,7 +82,9 @@ skip = function() {
 };
 Market7.status = function(p) {
   if (!p || p.retired) return {key:'keep',label:'Недоступен',reason:'Игрок завершил карьеру.'};
-  const w = TransferBeta.current();
+  const w = TransferBeta.offerWindow(p,S.club);
+  if (TransferBeta.ameOctober(p,S.club) && w && !TransferBeta.moved(p,w))
+    return {key:'available',label:'Эксклюзив PSG',reason:'Ame примет контракт до конца октября.'};
   if (!w && p.team !== S.club) return {key:'keep',label:'Окно закрыто',reason:'Начало переговоров в следующее трансферное окно.'};
   if (w && TransferBeta.moved(p,w)) return {key:'keep',label:'Уже перешёл',reason:'Ещё один переход возможен только в следующем окне.'};
   if (p.team === null) return {key:'free',label:'Свободный агент',reason:'Выкуп не нужен.'};
@@ -116,11 +118,11 @@ MarketUI7.dossier = function(p) {
 };
 const marketBeforeTransferBeta = Interface9.market;
 Interface9.market = function(...args) {
-  return TransferDesk.banner()+marketBeforeTransferBeta.apply(this,args).replace(/Переговоры \/ 0/g,'Переговоры');
+  return TransferDesk.exclusiveBanner()+TransferDesk.banner()+marketBeforeTransferBeta.apply(this,args).replace(/Переговоры \/ 0/g,'Переговоры');
 };
 const homeBeforeTransferBeta = Interface9.home;
 Interface9.home = function(...args) {
-  return (TransferBeta.current() ? TransferDesk.banner() : '')+homeBeforeTransferBeta.apply(this,args);
+  return TransferDesk.exclusiveBanner()+(TransferBeta.current() ? TransferDesk.banner() : '')+homeBeforeTransferBeta.apply(this,args);
 };
 const calendarBeforeTransferBeta = Interface9.calendar;
 Interface9.calendar = function(...args) {

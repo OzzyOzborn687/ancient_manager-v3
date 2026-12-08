@@ -8,6 +8,10 @@ const TransferInbox = {
   },
   cards() {
     const groups = new Map(), cards = [], departures = [];
+    const exclusive = TransferBeta.exclusivePlayer();
+    if (exclusive) cards.push({kind:'blue',label:'Эксклюзив · до 31 октября',title:'Ame готов перейти в PSG',
+      description:'Xtreme согласна отпустить игрока за выкуп. Ame примет ваш контракт.',
+      action:'TransferDesk.form('+exclusive.id+')',button:'Предложить контракт',players:[exclusive],buyer:my()});
     for (const p of owned().filter(p => !p.retired)) {
       const mood = TransferBeta.mood(p);
       if (!mood) continue;
@@ -182,19 +186,30 @@ const TransferDesk = {
     }).join('')+'<div class="actions">'+(this.winter() ? btn('Зимняя защита','TransferDesk.protection()') : '')+
       btn('Фиксированный выкуп','TransferDesk.buyouts()')+btn('Входящие' + (TransferInbox.offers().length ? ' · '+TransferInbox.offers().length : ''),"go('messenger103')")+'</div></section>';
   },
+  exclusiveBanner() {
+    const p = TransferBeta.exclusivePlayer();
+    if (!p) return '';
+    return '<section class="transfer-window" aria-label="Эксклюзив PSG">'+
+      '<div><span class="eyebrow">ЭКСКЛЮЗИВ PSG · ДО 31 ОКТЯБРЯ</span>'+
+      '<h3>Ame готов перейти в PSG</h3><p>Контракт будет принят. Выкуп: '+cash(TransferBeta.fee(p))+'.</p></div>'+
+      '<div class="actions">'+btn('Предложить контракт','TransferDesk.form('+p.id+')',true)+
+      '</div></section>';
+  },
   form(id, feedback='', terms=null) {
     const p = S.players[id];
     const general = TransferBeta.reason(p,S.club,true);
     if (general) return Market7.fail(general);
-    const last = TransferBeta.pair(p,S.club), protectedPlayer = TransferBeta.protected(p);
+    const exclusive = TransferBeta.ameOctober(p,S.club);
+    const last = TransferBeta.pair(p,S.club), protectedPlayer = !exclusive && TransferBeta.protected(p);
     const clubFirst = protectedPlayer && !last?.permission;
     const fee = protectedPlayer && last?.permission ? last.fee : TransferBeta.fee(p);
     const salary = terms?.salary ?? (last?.salary || Math.max(1000,Math.ceil(p.salary*1.1/100)*100));
     const days = terms?.days ?? last?.days ?? 365, role = terms?.role ?? last?.role ?? 'starter';
     const options = [180,365,730,1095].map(n => '<option '+(days===n?'selected ':'')+'value="'+n+'">'+n+' дней</option>').join('');
-    openModal('<section class="transfer-modal"><span class="eyebrow">'+(clubFirst ? 'ПРЕДЛОЖЕНИЕ КЛУБУ' : 'ЛИЧНЫЙ КОНТРАКТ')+'</span>'+
+    openModal('<section class="transfer-modal"><span class="eyebrow">'+(exclusive ? 'ЭКСКЛЮЗИВ PSG · ДО 31 ОКТЯБРЯ' : clubFirst ? 'ПРЕДЛОЖЕНИЕ КЛУБУ' : 'ЛИЧНЫЙ КОНТРАКТ')+'</span>'+
       '<h2>'+esc(p.name)+'</h2><p>'+esc(ROLES[p.role])+' · OVR '+Math.round(p.skill)+' · '+esc(MarketUI7.club(p.team))+'</p>'+
       (feedback ? '<p role="status">'+esc(feedback)+'</p>' : '')+
+      (exclusive ? '<p>Ame гарантированно согласится на контракт. Выкуп и зарплата остаются обязательными.</p>' : '')+
       '<form onsubmit="TransferDesk.submit('+id+','+clubFirst+');return false">'+(clubFirst ?
         '<p>Зимняя защита действует до конца окна. Сначала согласуйте сумму с клубом.</p><label for="transfer-fee">Предложение о продаже, $</label>'+
         '<input id="transfer-fee" type="number" min="1" step="1" required value="'+TransferBeta.askingFee(p)+'">' :
