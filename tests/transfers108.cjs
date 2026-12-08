@@ -44,7 +44,7 @@ function checkOpeningOffer(){return TransferBeta.chance(openingPlayer,S.club,ope
 `);
 check('openingFee>0&&checkOpeningOffer()');
 run('for(let day=0;day<13;day++)tick();restoreTransfer();openingPlayer=S.players[openingPlayer.id];');
-check('S.day===13&&TransferBeta.current().opening&&TransferBeta.fee(openingPlayer)===openingFee&&checkOpeningOffer()');
+check('S.day===13&&TransferBeta.current().opening&&TransferBeta.fee(openingPlayer)===openingFee&&(TransferBeta.moved(openingPlayer)?!checkOpeningOffer():checkOpeningOffer())');
 run('tick();restoreTransfer();');
 check('S.day===14&&TransferBeta.current()===null&&validSave(S)&&Object.values(S.transferBeta.windows).filter(w=>w.opening).length===1');
 check('nextEvent()?.day>=14&&Object.values(S.transferBeta.windows).filter(w=>w.year===2026).length===1');

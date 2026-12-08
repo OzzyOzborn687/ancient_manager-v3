@@ -172,7 +172,41 @@ const TransferBeta = {
     if (!window) return null;
     return this.store().offers.findLast(d => d.window === window.id && d.player === p.id && d.buyer === buyer && d.source === p.team);
   },
-  reason(p, buyer, clubTerms=false) {
+  dropsFromTierOne(p,buyer) {
+    return p.contract > 0 && S.teams[p.team]?.tier === 1 && [2,3].includes(S.teams[buyer]?.tier);
+  },
+  willingnessReason(p,buyer) {
+    if (!this.dropsFromTierOne(p,buyer) || this.requested(p)) return '';
+    const bench = this.store().benchSince?.[p.id];
+    if (p.active || bench?.club !== p.team || S.day-bench.day < 7)
+      return 'Игрок Tier 1 рассмотрит понижение тира после запроса на уход или недели в резерве.';
+    return '';
+  },
+  sportingReason(p,buyer,role,w) {
+    if (!this.dropsFromTierOne(p,buyer)) return '';
+    if (role !== 'starter') return 'Игрок готов рассматривать понижение тира только ради места в основе.';
+    const tier = S.teams[buyer].tier;
+    if (tier === 2) {
+      const leading = S.teams.filter(t => t.tier === 2 && w.snapshot.ranks[t.id])
+        .sort((a,b) => w.snapshot.ranks[a.id]-w.snapshot.ranks[b.id]).slice(0,8);
+      return leading.some(t => t.id === buyer) ? '' : 'Игрок рассматривает только ведущие клубы Tier 2.';
+    }
+    const bench = this.store().benchSince?.[p.id];
+    const betterOffer = this.store().offers.some(d => d.player === p.id && d.source === p.team &&
+      d.role === 'starter' && [1,2].includes(S.teams[d.buyer]?.tier) && d.created >= S.day-30 &&
+      ['direct','playerRefused','signed'].includes(d.stage));
+    if (p.active || bench?.club !== p.team || S.day-bench.day < 45 || betterOffer)
+      return 'Переход в Tier 3 возможен после 45 дней в резерве без офферов в основу от Tier 1–2 за последние 30 дней.';
+    return '';
+  },
+  observeBench() {
+    const bench = this.store().benchSince ??= {};
+    for (const p of S.players) {
+      if (p.active || p.retired || p.contract <= 0 || S.teams[p.team]?.tier !== 1) delete bench[p.id];
+      else if (bench[p.id]?.club !== p.team) bench[p.id] = {club:p.team,day:S.day};
+    }
+  },
+  reason(p, buyer, clubTerms=false, role='starter') {
     if (!p || p.retired || p.team === buyer || !S.teams[buyer]) return 'Игрок недоступен.';
     const w = this.offerWindow(p,buyer), exclusive = this.ameOctober(p,buyer);
     if (!exclusive && this.ameOctober(p,S.club)) return 'Ame ведёт эксклюзивные переговоры с PSG до 31 октября.';
@@ -185,14 +219,14 @@ const TransferBeta = {
     const deal = this.pair(p,buyer,w);
     if (this.protected(p,w) && deal?.stage === 'clubRefused') return 'Клуб отклонил продажу до окончания защиты.';
     if (this.protected(p,w) && !clubTerms && !deal?.permission) return 'Нужно согласие клуба-продавца.';
-    return '';
+    return this.willingnessReason(p,buyer) || this.sportingReason(p,buyer,role,w);
   },
-  chance(p, buyer, salary) {
-    if (this.reason(p,buyer)) return 0;
+  chance(p, buyer, salary, role='starter') {
+    if (this.reason(p,buyer,false,role)) return 0;
     if (this.ameOctober(p,buyer)) return 100;
     const {ranks,results,salaries} = this.offerWindow(p,buyer).snapshot;
     return clamp(45+this.salaryBonus(salaries[p.id],salary)+
-      this.rankBonus(ranks[buyer],ranks[p.team])+(results[p.team]||0),5,95);
+      this.rankBonus(ranks[buyer],ranks[p.team])+(results[p.team]||0),5,this.dropsFromTierOne(p,buyer) ? 20 : 95);
   },
   financial(p, buyer, fee, salary, role) {
     const rosterFull = S.players.filter(q => q.team === buyer && !q.active && !q.retired).length >= 3;
@@ -230,7 +264,7 @@ const TransferBeta = {
   },
   submit(player, salary, days, role) {
     const p = S.players[player], buyer = S.club;
-    const reason = this.reason(p,buyer);
+    const reason = this.reason(p,buyer,false,role);
     if (reason) return Market7.fail(reason);
     if (!Number.isSafeInteger(salary) || salary < 1000 || salary > 1000000 ||
         ![180,365,730,1095].includes(days) || !['starter','rotation'].includes(role)) return Market7.fail('Проверьте условия контракта.');
@@ -245,28 +279,22 @@ const TransferBeta = {
     return d;
   },
   resolve(d) {
-    const p = S.players[d.player], w = this.offerWindow(p,d.buyer), exclusive = this.ameOctober(p,d.buyer);
+    return this.sign(d,S.players[d.player]);
+  },
+  sign(d,p) {
+    const w = this.offerWindow(p,d.buyer), exclusive = this.ameOctober(p,d.buyer);
     if (p && w?.id === d.window && (exclusive || !this.protected(p,w) || Object.hasOwn(w.snapshot.customFees || {},p.id))) d.fee = this.fee(p,w) ?? d.fee;
     const reason = !w || w.id !== d.window || S.day > d.expires ? 'Предложение истекло.' :
-      p?.team !== d.source ? 'Игрок уже сменил клуб.' :
-      this.reason(p,d.buyer) || this.financial(p,d.buyer,d.fee,d.salary,d.role);
+      !p || p.team !== d.source ? 'Игрок уже сменил клуб.' :
+      this.reason(p,d.buyer,false,d.role) || this.financial(p,d.buyer,d.fee,d.salary,d.role);
     if (reason) {
       d.stage = 'expired';
       d.message = reason;
       return false;
     }
-    if (!exclusive && this.threshold(w,p.id,d.buyer) >= this.chance(p,d.buyer,d.salary)) {
+    if (!exclusive && this.threshold(w,p.id,d.buyer) >= this.chance(p,d.buyer,d.salary,d.role)) {
       d.stage = 'playerRefused';
       d.message = 'Игрок отклонил условия.';
-      return false;
-    }
-    return this.sign(d,p);
-  },
-  sign(d,p) {
-    const w = this.offerWindow(p,d.buyer), exclusive = this.ameOctober(p,d.buyer);
-    if (!p || p.retired || p.team !== d.source || p.team === d.buyer || w?.id !== d.window || this.moved(p,w)) {
-      d.stage = 'expired';
-      d.message = 'Игрок недоступен для этого перехода.';
       return false;
     }
     const from = p.team, buyer = d.buyer, wasActive = p.active;
@@ -311,6 +339,7 @@ const TransferBeta = {
     else if (p.active) clubState13(S.teams[buyer]).chem = clamp(clubState13(S.teams[buyer]).chem-8);
     delete this.store().requests[p.id];
     delete this.store().talks[p.id];
+    if (this.store().benchSince) delete this.store().benchSince[p.id];
     delete Market7.ensure().listings[p.id];
     transferEntryV1(p,from,buyer,'sign',d.fee,d.window);
     if (buyer !== S.club) Live102.club(buyer).lastMove = S.day;
@@ -419,6 +448,7 @@ const TransferBeta = {
   tick() {
     const store = this.store(), w = TransferCalendar.active();
     this.observe();
+    this.observeBench();
     if (w && !w.snapshot) this.open(w);
     for (const d of store.offers) {
       if (!this.pending(d)) continue;
@@ -473,6 +503,8 @@ const TransferBeta = {
       club(+team) && Array.isArray(ids) && ids.length <= 3 && new Set(ids).size === ids.length && ids.every(player));
     if (!object(s) || s.version !== 1 || !day(s.next) || s.next < 1 ||
         !object(s.windows) || !object(s.choices) || !object(s.requests) || !object(s.talks) || !Array.isArray(s.offers)) return false;
+    if (s.benchSince !== undefined && (!object(s.benchSince) ||
+        !Object.entries(s.benchSince).every(([id,r]) => player(+id) && object(r) && club(r.club) && day(r.day) && r.day<=x.day))) return false;
     const fixedFee = fee => day(fee) && fee >= 1 && fee <= 1000000000;
     if (s.buyoutChoices !== undefined && (!object(s.buyoutChoices) ||
         !Object.entries(s.buyoutChoices).every(([id,rows]) => Object.hasOwn(s.windows,id) && object(rows) &&
