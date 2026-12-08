@@ -25,6 +25,7 @@
  transition:transform .22s;
 }
 .v9-player:hover .portrait20 .portrait-kit {transform:scale(1.035)}
+.v9-player:hover .portrait20 .portrait-kit[data-kit="pari"] {transform:none}
 .v9-player:hover .portrait20 .portrait-kit img {transform:none}
 @media (prefers-reduced-motion:reduce) {
  .v9-player .portrait20 .portrait-kit {transition:none}

@@ -42,7 +42,8 @@ const PortraitKits={
  parivision(p,key,row,extra){
   const silhouette=ClubKitFallbacks.names.length;
   const firstBespoke=silhouette+1;
-  if(row>=0)return {kit:'pari',pariSlot:firstBespoke+row*this.dimensions.cols+this.rows[row].indexOf(key),template:key==='asao'};
+  if(key==='asao')return {kit:'pari',pariSlot:silhouette,template:true};
+  if(row>=0)return {kit:'pari',pariSlot:firstBespoke+row*this.dimensions.cols+this.rows[row].indexOf(key)};
   if(extra>=0)return {kit:'pari',pariSlot:firstBespoke+this.rows.length*this.dimensions.cols+extra};
   const src=photo20(p),slot=this.photoSlot(src);
   if(src&&slot<0)return null;
@@ -53,10 +54,8 @@ const PortraitKits={
  sprite(pick,reveal=false){
   const d=this.dimensions;
   if(Number.isInteger(pick.pariSlot)){
-   const {cols,names}=ClubKitFallbacks;
-   const count=names.length+1+this.rows.length*d.cols+this.remastered.length;
-   return {url:this.atlas('pari-portraits'),row:Math.floor(pick.pariSlot/cols),col:pick.pariSlot%cols,
-    w:d.width,h:d.cropHeight,cols,scale:Math.ceil(count/cols)};
+   // A standalone tile keeps subpixel atlas offsets out of the roster carousel.
+   return {url:this.atlas('pari-live/'+pick.pariSlot),row:0,col:0,w:d.width,h:d.cropHeight,cols:1,scale:1};
   }
   if(pick.psgPhoto){
    const {cols,rows}=ClubKitFallbacks;
