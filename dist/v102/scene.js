@@ -105,9 +105,8 @@ const Live102={
   if(wasActive&&(p.contract>-14||this.mapBusy(id))){this.club(id).review=-1;return;}
   let backup=wasActive?S.players.filter(q=>q.id!==p.id&&q.team===id&&!q.active&&!q.retired&&q.contract>0&&q.role===p.role).sort((a,b)=>b.skill-a.skill||a.id-b.id)[0]:null;
   if(wasActive&&!backup){
-   const available=S.players.filter(q=>q.team===null&&!q.retired&&q.role===p.role&&!this.claimed(q.id)).map(q=>({p:q,fee:this.price(q),salary:this.wageOffer(q,id)})).filter(q=>!this.playerReason(q.p,id,q.salary)&&this.available(id)>=q.fee+q.salary*4).sort((a,b)=>a.fee+a.salary*4-b.fee-b.salary*4||b.p.skill-a.p.skill||a.p.id-b.p.id);
-   const q=available[0];if(q){backup=q.p;pay13(id,-q.fee,'Замена после окончания контракта · '+backup.name);backup.team=id;backup.active=false;backup.contract=365;backup.salary=q.salary;transferEntryV1(backup,null,id,'sign',q.fee);}
-   else{backup=academy(null,p.role);backup.team=id;backup.active=false;backup.contract=365;transferEntryV1(backup,null,id,'sign',0);this.note(S.teams[id].name+': позицию временно закрывает новичок академии '+backup.name);}
+   backup=academy(null,p.role);backup.team=id;backup.contract=365;transferEntryV1(backup,null,id,'sign',0);
+   this.note(S.teams[id].name+': позицию временно закрывает новичок академии '+backup.name);
   }
   releasePlayerV1(p);if(wasActive&&backup){backup.active=true;clubState13(S.teams[id]).chem=clamp(clubState13(S.teams[id]).chem-8);}
   this.club(id).review=-1;this.note(p.name+' вышел на рынок после окончания контракта');
@@ -118,7 +117,7 @@ const Live102={
   const reason=this.demand(id,weakest);
   if(!reason){c.needs=[];c.reason='Клуб сохраняет текущую пятёрку';return;}
   c.reason=reason+' · '+ROLES[weakest.role];
-  if(this.busy(id)||S.day-c.lastMove<90||this.store().deals.filter(d=>d.created===S.day).length+(S.market7?.incoming||[]).filter(d=>d.created===S.day).length>=2)return;
+  if(S.transferBeta||this.busy(id)||S.day-c.lastMove<90||this.store().deals.filter(d=>d.created===S.day).length+(S.market7?.incoming||[]).filter(d=>d.created===S.day).length>=2)return;
   const candidates=S.players.filter(p=>!p.retired&&p.team!==id&&p.role===weakest.role&&!this.claimed(p.id)&&(p.team!==S.club||S.market7?.listings[p.id]==='listed')).map(p=>({p,score:this.benefit(p,id,this.price(p),this.wageOffer(p,id))-(this.foreign(p,id)?4:0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.p.id-b.p.id);
   for(const {p} of candidates)if(this.open(id,p))break;
  },
